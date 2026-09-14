@@ -14,11 +14,13 @@ export const contactFormState = {
     phone: "",
 };
 
+export const CASH_ON_DELIVERY_PROVIDER_ID = "pp_cash-on-delivery_default";
+
 export const PAYMENT_PROVIDER_LABEL_KEYS = {
     pp_system_default: "checkout.paymentProviders.system",
     pp_stripe_stripe: "checkout.paymentProviders.stripe",
     "pp_plata-by-mono_default": "checkout.paymentProviders.mono",
-    "pp_cash-on-delivery_default": "checkout.paymentProviders.cod",
+    [CASH_ON_DELIVERY_PROVIDER_ID]: "checkout.paymentProviders.cod",
 };
 
 export const CARRIER = {

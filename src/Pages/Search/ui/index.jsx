@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
-import { ProductCard } from "@entities/ProductCard";
+import { ProductCard, searchProducts } from "@entities/ProductCard";
 import {
     BreadCrumbs,
     buildSearchBreadcrumbItems,
@@ -56,6 +56,42 @@ const SearchPage = () => {
         [availableCategories]
     );
 
+    // Meilisearch results for the current `q`, once they arrive — ranked
+    // server-side (typo-tolerant), not the `.includes()` match below. While
+    // they're loading, and if the request fails, `searchResults` stays null
+    // and the page keeps showing the full catalog filtered client-side, same
+    // as it always has — no empty flash, no broken page on a search-service
+    // hiccup.
+    const [searchResults, setSearchResults] = useState(null);
+
+    useEffect(() => {
+        if (!rawQuery) {
+            setSearchResults(null);
+            return;
+        }
+
+        let isCurrent = true;
+
+        searchProducts(rawQuery)
+            .then((results) => {
+                if (isCurrent) setSearchResults(results);
+            })
+            .catch(() => {
+                if (isCurrent) setSearchResults(null);
+            });
+
+        return () => {
+            isCurrent = false;
+        };
+    }, [rawQuery]);
+
+    const isSearchActive = Boolean(rawQuery) && searchResults !== null;
+    const sourceProducts = isSearchActive ? searchResults : products;
+    // Search already matched `rawQuery` server-side — re-checking it against
+    // `product.name`/`description` here would just be redundant (and looser,
+    // since it's a plain substring match).
+    const effectiveQuery = isSearchActive ? "" : query;
+
     const applyParamsPatch = (patch) => {
         const next = buildNextSearchParams(searchParams, patch);
         setSearchParams(next);
@@ -93,15 +129,23 @@ const SearchPage = () => {
 
     const filtered = useMemo(
         () =>
-            filterAndSortProducts(products, {
+            filterAndSortProducts(sourceProducts, {
                 availableCategoryHandles,
                 categoryFilter,
                 maxPrice,
                 minPrice,
-                query,
+                query: effectiveQuery,
                 sort,
             }),
-        [availableCategoryHandles, categoryFilter, maxPrice, minPrice, products, query, sort]
+        [
+            availableCategoryHandles,
+            categoryFilter,
+            effectiveQuery,
+            maxPrice,
+            minPrice,
+            sort,
+            sourceProducts,
+        ]
     );
 
     const [page, setPage] = useState(1);

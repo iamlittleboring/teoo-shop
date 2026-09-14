@@ -35,10 +35,12 @@ import SectionTitle from "@shared/ui/SectionTitle";
 
 import Styled from "./styled";
 
+import { calculateCodFee } from "../lib/cod-fee";
 import { groupShippingOptionsByCarrier } from "../lib/shipping-carrier";
 import {
     CARRIER_LABEL_KEYS,
     CARRIER_ORDER,
+    CASH_ON_DELIVERY_PROVIDER_ID,
     NP_LOCATION_OPTION_CODES,
     PAYMENT_PROVIDER_LABEL_KEYS,
     STEP,
@@ -376,7 +378,13 @@ const CheckoutPage = () => {
         (option) => option.id === shippingMethod?.shipping_option_id
     )?.name;
     const shippingTotal = readAmount(cart?.shipping_total);
-    const grandTotal = readAmount(cart?.total) || totalPrice + shippingTotal;
+    const cartTotal = readAmount(cart?.total) || totalPrice + shippingTotal;
+    // Nova Poshta's own handling fee for cash-on-delivery — never part of
+    // `cart.total` (the site never actually collects it), so it's added on
+    // top here purely to show the real amount the customer will hand over.
+    const isCodSelected = selectedProviderId === CASH_ON_DELIVERY_PROVIDER_ID;
+    const codFee = isCodSelected ? calculateCodFee(cartTotal) : 0;
+    const grandTotal = cartTotal + codFee;
     const selectedProviderLabelKey =
         PAYMENT_PROVIDER_LABEL_KEYS[selectedProviderId] || null;
     const shippingMethodData = shippingMethod?.data || {};
@@ -882,6 +890,15 @@ const CheckoutPage = () => {
                                 <Styled.Muted>{t("checkout.shippingCost")}</Styled.Muted>
                                 <span>
                                     {readAmount(shippingMethod.amount)} {t("common.currency")}
+                                </span>
+                            </Styled.SummaryRow>
+                        )}
+
+                        {isCodSelected && (
+                            <Styled.SummaryRow>
+                                <Styled.Muted>{t("checkout.codFee")}</Styled.Muted>
+                                <span>
+                                    {codFee} {t("common.currency")}
                                 </span>
                             </Styled.SummaryRow>
                         )}

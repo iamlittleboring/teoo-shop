@@ -143,6 +143,27 @@ const getProducts = async () => {
     return products.map(mapProduct);
 };
 
+const SEARCH_RESULTS_LIMIT = 100;
+
+// Meilisearch-backed equivalent of `getProducts()` — same field set and
+// mapping, but ranked/filtered server-side by `query` (typo-tolerant, not a
+// plain substring match) instead of pulling the whole catalog to filter in
+// JS. A single page is enough here: search results are a ranked subset, not
+// the full catalog `getProducts()` has to page through.
+const searchProducts = async (query) => {
+    const regionId = await resolveRegionId();
+    const { products } = await sdk.client.fetch("/store/meilisearch/products", {
+        query: {
+            query,
+            fields: STORE_PRODUCT_LIST_FIELDS,
+            limit: SEARCH_RESULTS_LIMIT,
+            region_id: regionId,
+        },
+    });
+
+    return (products || []).map(mapProduct);
+};
+
 const getProductById = async (id) => {
     const regionId = await resolveRegionId();
     const { product } = await sdk.store.product.retrieve(id, {
@@ -153,4 +174,4 @@ const getProductById = async (id) => {
     return product ? mapProduct(product) : null;
 };
 
-export { getProducts, getProductById };
+export { getProducts, getProductById, searchProducts };
