@@ -30,6 +30,7 @@ import {
 } from "@shared/styles/form";
 import Button from "@shared/ui/Button";
 import LoadingState from "@shared/ui/LoadingState";
+import PreorderNotice from "@shared/ui/PreorderNotice";
 import ModalProductItem from "@shared/ui/ModalProductItem";
 import SectionTitle from "@shared/ui/SectionTitle";
 
@@ -57,6 +58,8 @@ const CheckoutPage = () => {
     const {
         applyPromotion,
         cart,
+        preordersLoading,
+        preordersError,
         completeCart,
         initiatePaymentSession,
         isLoading: isCartLoading,
@@ -330,7 +333,7 @@ const CheckoutPage = () => {
             return;
         }
 
-        setStepError(result?.error || t("checkout.errors.generic"));
+        setStepError(result?.error ? t(result.error) : t("checkout.errors.generic"));
     };
 
     const handleApplyPromo = async (event) => {
@@ -799,7 +802,7 @@ const CheckoutPage = () => {
                                         type="button"
                                         size="s"
                                         onClick={handlePlaceOrder}
-                                        disabled={isPlacingOrder}
+                                        disabled={isPlacingOrder || preordersLoading || !!preordersError}
                                     >
                                         {isPlacingOrder
                                             ? t("checkout.placingOrder")
@@ -813,6 +816,8 @@ const CheckoutPage = () => {
                     <Styled.Summary>
                         <Styled.SummaryTitle>{t("checkout.orderSummary")}</Styled.SummaryTitle>
 
+                        {preordersError && <Styled.ErrorText role="alert">{t("commerce.availabilityError")}</Styled.ErrorText>}
+                        {items.filter(item => item.preorder).map(item => <PreorderNotice key={item.lineId} preorder={item.preorder} />)}
                         <Styled.SummaryItems>
                             {items.map((item) => (
                                 <ModalProductItem

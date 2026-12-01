@@ -19,7 +19,7 @@ const Footer = () => {
                 </Styled.Links>
                 <Styled.Box>
                     <img src={smalllogo} alt="logo" />
-                    <Text>{t("footer.copyright")}</Text>
+                    <Text>{t("footer.copyright", { year: new Date().getFullYear() })}</Text>
                     <ToggleLanguage />
                 </Styled.Box>
             </Container>

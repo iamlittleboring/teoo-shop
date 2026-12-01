@@ -7,6 +7,8 @@ import { BreadCrumbs, buildProductBreadcrumbItems } from "@features/BreadCrumbs"
 import { CartButton } from "@features/CartButton";
 import { OptionPicker } from "@features/Picker";
 import { useProductsList } from "@shared/lib";
+import { usePreorders } from "@shared/lib/use-preorders";
+import PreorderNotice from "@shared/ui/PreorderNotice";
 import { Container, Text } from "@shared/styles";
 import LoadingState from "@shared/ui/LoadingState";
 import SectionTitle from "@shared/ui/SectionTitle";
@@ -72,6 +74,7 @@ const Product = () => {
         };
     }, [id, t]);
 
+    const preorderState = usePreorders((product?.variants || []).map(variant => variant.id));
     const productOptions = product?.options || [];
 
     const relatedProducts = useMemo(
@@ -119,6 +122,7 @@ const Product = () => {
         .filter(([, value]) => value)
         .map(([title, value]) => ({ title, value }));
     const isInStock = selectedVariant?.inStock ?? true;
+    const selectedPreorder = preorderState.preorders[selectedVariant?.id];
 
     return (
         <>
@@ -174,7 +178,7 @@ const Product = () => {
                                             ) : null}
                                         </Styled.PriceRow>
                                     </Styled.PriceMeta>
-                                    <Styled.StockBlock>
+                                    {!selectedPreorder && !preorderState.isLoading && !preorderState.error && <Styled.StockBlock>
                                         <Styled.StockState $out={!isInStock}>
                                             {t(
                                                 isInStock
@@ -187,7 +191,7 @@ const Product = () => {
                                                 {t("common.productStatus.shipping")}
                                             </Styled.StockHint>
                                         )}
-                                    </Styled.StockBlock>
+                                    </Styled.StockBlock>}
                                 </Styled.PricePanel>
 
                                 {productOptions.length > 0 ? (
@@ -213,12 +217,15 @@ const Product = () => {
                                     </Styled.Options>
                                 ) : null}
 
+                                <PreorderNotice preorder={selectedPreorder} />
+                                {preorderState.error && <Text role="alert">{t("commerce.availabilityError")}</Text>}
                                 <Styled.Actions>
                                     <CartButton
                                         options={selectedOptionsList}
                                         styleVariant={product.cardVariant}
                                         variantId={selectedVariant?.id}
-                                        disabled={!isInStock}
+                                        preorder={!!selectedPreorder}
+                                        disabled={(!isInStock && !selectedPreorder) || preorderState.isLoading || !!preorderState.error}
                                     />
                                 </Styled.Actions>
                             </Styled.Bottom>

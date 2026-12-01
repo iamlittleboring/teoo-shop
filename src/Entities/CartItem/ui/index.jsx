@@ -1,4 +1,5 @@
 import ModalProductItem from "@shared/ui/ModalProductItem";
+import PreorderNotice from "@shared/ui/PreorderNotice";
 import { isSwatchOptionTitle } from "@shared/lib";
 import trashIcon from "@shared/assets/images/trash.svg";
 import { useTranslation } from "react-i18next";
@@ -12,6 +13,7 @@ const CartItem = ({
     onRemove,
     options = [],
     price,
+    preorder,
     setCount,
 }) => {
     const { t } = useTranslation();
@@ -23,6 +25,7 @@ const CartItem = ({
             price={price}
             details={
                 <Styled.Details>
+                    <PreorderNotice preorder={preorder} />
                     {options.map((option) =>
                         isSwatchOptionTitle(option.title) ? (
                             <Styled.Color key={option.title}>

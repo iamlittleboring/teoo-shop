@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { getEmailPreferences, setEmailPreferences } from "@shared/lib/email-preferences";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
@@ -205,40 +206,40 @@ const ProfileForm = ({ customer, refreshCustomer, t }) => {
     );
 };
 
-// Emails default to on (missing preference === enabled) — this only ever
-// stores an explicit `false` once someone opts out, matching how the
-// backend jobs read the same flag (`wantsMarketingEmails`).
-const MarketingPreference = ({ customer, refreshCustomer, t }) => {
+const MarketingPreference = ({ customer, t }) => {
+    const [preferences, setPreferences] = useState(null);
     const [isSaving, setIsSaving] = useState(false);
-    const enabled = customer?.metadata?.marketing_emails_enabled !== false;
-
-    const handleChange = async (event) => {
-        const checked = event.target.checked;
-
-        setIsSaving(true);
-
-        await updateCustomerProfile({
-            metadata: { ...customer?.metadata, marketing_emails_enabled: checked },
-        }).catch(() => {});
-
-        await refreshCustomer();
-        setIsSaving(false);
+    const [status, setStatus] = useState(null);
+    const [attempt, setAttempt] = useState(0);
+    useEffect(() => {
+        let disposed = false;
+        setPreferences(null); setStatus(null);
+        getEmailPreferences().then(body => { if (!disposed) setPreferences(body.preferences); }).catch(() => {
+            if (!disposed) setStatus({ tone: "error", text: t("commerce.preferencesLoadError") });
+        });
+        return () => { disposed = true; };
+    }, [customer.id, attempt, t]);
+    const change = async (topic, checked) => {
+        setIsSaving(true); setStatus(null);
+        try {
+            const body = await setEmailPreferences({ [topic]: checked });
+            setPreferences(body.preferences);
+            setStatus({ tone: "success", text: t("account.profile.saved") });
+        } catch {
+            setStatus({ tone: "error", text: t("account.profile.error") });
+        } finally { setIsSaving(false); }
     };
-
-    return (
-        <Styled.SubSection>
-            <Styled.CheckboxLabel>
-                <Styled.CheckboxInput
-                    type="checkbox"
-                    checked={enabled}
-                    onChange={handleChange}
-                    disabled={isSaving}
-                />
-                <Styled.CheckboxBox aria-hidden="true" />
-                {t("account.marketingEmails.label")}
-            </Styled.CheckboxLabel>
-        </Styled.SubSection>
-    );
+    return <Styled.SubSection>
+        <StatusBanner status={status} />
+        {!preferences && !status && <LoadingState message={t("common.loading")} />}
+        {!preferences && status && <Styled.TextActionButton type="button" appearance="ghost" size="xs" onClick={() => setAttempt(value => value + 1)}>{t("commerce.retry")}</Styled.TextActionButton>}
+        {preferences && ["newsletter", "reminders"].map(topic => <Styled.CheckboxLabel key={topic}>
+            <Styled.CheckboxInput type="checkbox" checked={preferences[topic]} disabled={isSaving} onChange={event => change(topic, event.target.checked)} />
+            <Styled.CheckboxBox aria-hidden="true" />
+            {t("commerce." + topic)}
+        </Styled.CheckboxLabel>)}
+        <p>{t("commerce.transactionalNote")}</p>
+    </Styled.SubSection>;
 };
 
 // Wraps the shared Nova Poshta picker (same one Checkout uses) with the one

@@ -22,7 +22,7 @@ const useProductsList = () => {
                 }
             } catch {
                 if (isMounted) {
-                    setError("Could not load products");
+                    setError("errors.loadProducts");
                 }
             } finally {
                 if (isMounted) {

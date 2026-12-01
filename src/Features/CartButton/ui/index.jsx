@@ -3,7 +3,7 @@ import cartIcon from "@shared/assets/images/cart.svg";
 import { useTranslation } from "react-i18next";
 import { useCart } from "@shared/lib";
 
-const CartButton = ({ disabled = false, options = [], styleVariant = "classic", variantId }) => {
+const CartButton = ({ preorder = false, disabled = false, options = [], styleVariant = "classic", variantId }) => {
     const { addItem, isInCart, isLoading, isUpdating, items, removeItem } = useCart();
     const { t } = useTranslation();
     const isAdded = isInCart({ variantId });
@@ -26,6 +26,8 @@ const CartButton = ({ disabled = false, options = [], styleVariant = "classic", 
         });
     };
 
+    const actionLabel = isAdded ? t("cart.removeItem") : preorder ? t("commerce.preorder") : t("cart.addItem");
+
     return (
         <IconActionButton
             icon={cartIcon}
@@ -33,8 +35,8 @@ const CartButton = ({ disabled = false, options = [], styleVariant = "classic", 
             isActive={isAdded}
             variant={styleVariant}
             disabled={disabled || !variantId || isLoading || isUpdating}
-            ariaLabel={isAdded ? t("cart.removeItem") : t("cart.addItem")}
-            title={isAdded ? t("cart.removeItem") : t("cart.addItem")}
+            ariaLabel={actionLabel}
+            title={actionLabel}
         />
     );
 };

@@ -40,11 +40,13 @@ const Box = styled.article`
 
 const ImageLink = styled(Link)`
     display: block;
+    height: 100%;
 `;
 
 const ImageWrap = styled.div`
     position: relative;
     aspect-ratio: 4 / 5;
+    flex-shrink: 0;
     overflow: hidden;
 `;
 
@@ -89,21 +91,6 @@ const Top = styled.div`
     display: flex;
     align-items: center;
     justify-content: space-between;
-`;
-
-const Code = styled.span`
-    font-size: 12px;
-    font-weight: 700;
-    color: ${({ theme }) => theme.colors.text};
-    opacity: ${({ theme }) => theme.ui.productCard.codeOpacity};
-`;
-
-const Tag = styled.span`
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: ${({ theme, $variant }) => getAccent(theme, $variant)};
 `;
 
 const TagLink = styled(Link)`
@@ -202,7 +189,13 @@ const Currency = styled.span`
     text-transform: uppercase;
 `;
 
+
+const Placeholder = styled.div`
+    width: 100%; height: 100%; display: grid; place-items: center;
+    img { width: 25%; height: auto; }
+`;
 const Styled = {
+    Placeholder,
     Box,
     ImageLink,
     ImageWrap,
@@ -210,8 +203,6 @@ const Styled = {
     BadgeLink,
     Data,
     Top,
-    Code,
-    Tag,
     TagLink,
     Name,
     Desc,

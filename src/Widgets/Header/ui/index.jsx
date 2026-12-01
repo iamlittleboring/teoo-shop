@@ -104,9 +104,9 @@ const Header = () => {
                     <Styled.MobileQuick>
                         {isMobileMenuOpen && (
                             <Styled.MobileIcons>
-                                <IconActionButton
+                                <Button
                                     icon={cart}
-                                    size="52px"
+                                    size="s"
                                     onClick={toggleCart}
                                     ariaLabel={t("header.actions.openCart")}
                                 />
@@ -124,7 +124,6 @@ const Header = () => {
                                     ariaLabel={t("header.actions.toggleTheme")}
                                 />
                                 <Button
-                                    as="a"
                                     href="https://www.instagram.com/teoo.shop"
                                     target="_blank"
                                     rel="noreferrer noopener"
@@ -140,6 +139,7 @@ const Header = () => {
                             size="s"
                             isActive={isMobileMenuOpen}
                             onClick={toggleMobileMenu}
+                            aria-controls="mobile-search-panel"
                             aria-expanded={isMobileMenuOpen}
                             ariaLabel={t("header.actions.menu")}
                         />
@@ -147,7 +147,7 @@ const Header = () => {
                 </Styled.Box>
 
                 {isMobileMenuOpen && (
-                    <Styled.MobileMenuPanel>
+                    <Styled.MobileMenuPanel id="mobile-search-panel">
                         <SearchButton icon={search} forceExpanded />
                     </Styled.MobileMenuPanel>
                 )}

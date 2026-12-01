@@ -60,7 +60,7 @@ const CollectionPage = () => {
         return (
             <section>
                 <Container>
-                    <Text>{error}</Text>
+                    <Text>{t(error)}</Text>
                 </Container>
             </section>
         );

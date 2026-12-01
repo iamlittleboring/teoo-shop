@@ -69,6 +69,7 @@ const darkTheme = {
     activeShadow: "0px 0px 36.2px 11px rgba(255, 255, 255, 0.26)",
     ui: {
         ...baseUiTokens,
+        panel: { ...baseUiTokens.panel, border: "rgba(255, 255, 255, 0.18)" },
         iconButton: {
             ...baseUiTokens.iconButton,
             activeGradientTo: "#171819",

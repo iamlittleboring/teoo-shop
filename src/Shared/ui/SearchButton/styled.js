@@ -13,6 +13,11 @@ const Box = styled.form`
     gap: 12px;
     overflow: hidden;
 
+    &:focus-within {
+        outline: 2px solid ${({ theme }) => theme.ui.accents.classic};
+        outline-offset: 3px;
+    }
+
     &:hover {
         transform: translateY(-1px);
         box-shadow: ${({ theme }) => theme.ui.iconButton.hoverShadow};
@@ -33,11 +38,14 @@ const Input = styled.div`
     width: ${({ $hover, $wide }) => ($hover ? ($wide ? "100%" : "220px") : "0")};
     opacity: ${({ $hover }) => ($hover ? 1 : 0)};
     pointer-events: ${({ $hover }) => ($hover ? "auto" : "none")};
-    transition: width 0.2s ease, opacity 0.2s ease;
+    transition: opacity 0.2s ease;
 
     input {
         min-width: 0;
         width: 100%;
+        border-bottom: 0;
+        font-size: 14px;
+        font-weight: 600;
     }
 `;
 

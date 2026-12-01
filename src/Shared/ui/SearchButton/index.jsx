@@ -78,7 +78,7 @@ const SearchButton = ({ forceExpanded = false, icon }) => {
             >
                 <IconBase src={icon} alt="" aria-hidden="true" />
             </Styled.SubmitButton>
-            <Styled.Input $hover={forceExpanded || hover} $wide={forceExpanded}>
+            <Styled.Input $hover={forceExpanded || hover || focus} $wide={forceExpanded}>
                 <Input
                     type="text"
                     aria-label={t("searchInput.products")}

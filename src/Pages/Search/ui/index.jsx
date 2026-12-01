@@ -15,6 +15,7 @@ import {
     SearchFilters,
 } from "@features/SearchFilters";
 import { paginate, useProductsList } from "@shared/lib";
+import { useProductPreorders } from "@shared/lib/use-preorders";
 import { Container, Text } from "@shared/styles";
 import LoadingState from "@shared/ui/LoadingState";
 import Pagination from "@shared/ui/Pagination";
@@ -25,43 +26,40 @@ import { PRODUCTS_PER_PAGE } from "../config";
 import { buildCategoryLabels, deriveAvailableCategories, filterAndSortProducts } from "../lib/filter-products";
 import Styled from "./styled";
 
+const FILTERS_ID = "search-filters";
+
 const SearchPage = () => {
     const { t } = useTranslation();
     const [searchParams, setSearchParams] = useSearchParams();
     const { data: products, isLoading, error } = useProductsList();
-    const availableCategories = useMemo(
-        () => deriveAvailableCategories(products),
-        [products]
-    );
+    const { preorderByProduct, isLoading: preordersLoading } = useProductPreorders(products);
+    const [filtersOpen, setFiltersOpen] = useState(false);
+
+    const availableCategories = useMemo(() => deriveAvailableCategories(products), [products]);
     const availableCategoryHandles = useMemo(
         () => availableCategories.map((category) => category.handle),
         [availableCategories]
     );
-
     const queryState = useMemo(
         () => parseSearchQueryState(searchParams, availableCategoryHandles),
         [availableCategoryHandles, searchParams]
     );
-
-    const { maxPrice, minPrice, query, rawQuery, selectedCategories, sort } =
-        queryState;
-
+    const { maxPrice, minPrice, query, rawQuery, selectedCategories, sort } = queryState;
     const categoryFilter = useMemo(
         () => buildCategoryFilterMap(selectedCategories, availableCategoryHandles),
         [availableCategoryHandles, selectedCategories]
     );
-
-    const categoryLabels = useMemo(
-        () => buildCategoryLabels(availableCategories),
-        [availableCategories]
+    const allCategories = useMemo(
+        () => buildCategoryFilterMap(availableCategoryHandles, availableCategoryHandles),
+        [availableCategoryHandles]
     );
+    const categoryLabels = useMemo(() => buildCategoryLabels(availableCategories), [availableCategories]);
 
     // Meilisearch results for the current `q`, once they arrive — ranked
     // server-side (typo-tolerant), not the `.includes()` match below. While
     // they're loading, and if the request fails, `searchResults` stays null
-    // and the page keeps showing the full catalog filtered client-side, same
-    // as it always has — no empty flash, no broken page on a search-service
-    // hiccup.
+    // and the page keeps showing the full catalog filtered client-side, so a
+    // search-service hiccup never breaks the page.
     const [searchResults, setSearchResults] = useState(null);
 
     useEffect(() => {
@@ -87,176 +85,151 @@ const SearchPage = () => {
 
     const isSearchActive = Boolean(rawQuery) && searchResults !== null;
     const sourceProducts = isSearchActive ? searchResults : products;
-    // Search already matched `rawQuery` server-side — re-checking it against
-    // `product.name`/`description` here would just be redundant (and looser,
-    // since it's a plain substring match).
+    // Search already matched `rawQuery` server-side, so the client-side
+    // substring match would only be redundant (and looser).
     const effectiveQuery = isSearchActive ? "" : query;
+    const presaleIds = useMemo(() => new Set(preorderByProduct.keys()), [preorderByProduct]);
 
-    const applyParamsPatch = (patch) => {
-        const next = buildNextSearchParams(searchParams, patch);
-        setSearchParams(next);
+    const baseOptions = {
+        availableCategoryHandles,
+        categoryFilter,
+        maxPrice,
+        minPrice,
+        presaleIds,
+        presalesFirst: !rawQuery,
+        query: effectiveQuery,
+        sort,
     };
+    const filtered = filterAndSortProducts(sourceProducts, baseOptions);
+
+    // Category counts ignore the category filter itself, so each number says
+    // how many items you would see with that category ticked.
+    const categoryCounts = filterAndSortProducts(sourceProducts, { ...baseOptions, categoryFilter: allCategories })
+        .reduce((acc, product) => {
+            new Set((product.categories || []).map((category) => category.handle)).forEach((handle) => {
+                acc[handle] = (acc[handle] || 0) + 1;
+            });
+            return acc;
+        }, {});
+
+    const applyParamsPatch = (patch) => setSearchParams(buildNextSearchParams(searchParams, patch));
 
     const handleSortChange = (event) => {
-        const nextSort = event.target.value === "relevance" ? null : event.target.value;
-        applyParamsPatch({ sort: nextSort });
+        applyParamsPatch({ sort: event.target.value === "relevance" ? null : event.target.value });
     };
-
     const handleCategoryChange = (event) => {
-        const categoryKey = event.target.name;
-        const isChecked = event.target.checked;
-        const categoryValue = buildNextCategoriesValue(
-            selectedCategories,
-            categoryKey,
-            isChecked,
-            availableCategoryHandles
-        );
-
-        applyParamsPatch({ category: categoryValue });
+        applyParamsPatch({
+            category: buildNextCategoriesValue(
+                selectedCategories,
+                event.target.name,
+                event.target.checked,
+                availableCategoryHandles
+            ),
+        });
     };
-
-    const handleMinPriceChange = (event) => {
-        applyParamsPatch({ min: event.target.value || null });
-    };
-
-    const handleMaxPriceChange = (event) => {
-        applyParamsPatch({ max: event.target.value || null });
-    };
-
-    const handleResetFilters = () => {
-        applyParamsPatch({ sort: null, category: null, min: null, max: null });
-    };
-
-    const filtered = useMemo(
-        () =>
-            filterAndSortProducts(sourceProducts, {
-                availableCategoryHandles,
-                categoryFilter,
-                maxPrice,
-                minPrice,
-                query: effectiveQuery,
-                sort,
-            }),
-        [
-            availableCategoryHandles,
-            categoryFilter,
-            effectiveQuery,
-            maxPrice,
-            minPrice,
-            sort,
-            sourceProducts,
-        ]
-    );
+    const handleResetFilters = () => applyParamsPatch({ category: null, min: null, max: null });
+    const handleResetAll = () => setSearchParams(new URLSearchParams());
 
     const [page, setPage] = useState(1);
 
     // Any change to the URL-driven filters/sort/query invalidates whatever
-    // page the user was on — jumping back to page 1 avoids landing on a now
-    // out-of-range or unrelated page of results.
+    // page the user was on.
     useEffect(() => {
         setPage(1);
     }, [searchParams]);
 
-    const { pageCount, currentPage, pageItems: paginated } = paginate(
-        filtered,
-        page,
-        PRODUCTS_PER_PAGE
-    );
+    const { pageCount, currentPage, pageItems: paginated } = paginate(filtered, page, PRODUCTS_PER_PAGE);
 
-    const resultLabel = query
-        ? t("searchPage.resultCountFor", { count: filtered.length, query: rawQuery })
-        : t("searchPage.resultCount", { count: filtered.length });
-    const breadcrumbItems = buildSearchBreadcrumbItems(t("searchPage.title"));
+    const activeFilterCount =
+        (selectedCategories.length < availableCategoryHandles.length ? 1 : 0) + (minPrice ? 1 : 0) + (maxPrice ? 1 : 0);
+    const title = rawQuery ? t("searchPage.titleFor", { query: rawQuery }) : t("searchPage.catalog");
+    const breadcrumbItems = buildSearchBreadcrumbItems(rawQuery ? t("searchPage.title") : t("searchPage.catalog"));
 
-    if (isLoading) {
-        return (
-            <section>
-                <Container>
-                    <LoadingState message={t("common.loadingSearch")} fullPage />
-                </Container>
-            </section>
-        );
+    if (isLoading || preordersLoading) {
+        return <section><Container><LoadingState message={t("common.loadingSearch")} fullPage /></Container></section>;
     }
 
     if (error) {
-        return (
-            <section>
-                <Container>
-                    <Text>{error}</Text>
-                </Container>
-            </section>
-        );
+        return <section><Container><Text role="alert">{t(error)}</Text></Container></section>;
     }
 
     return (
-        <>
-            <section>
-                <Container>
-                    <BreadCrumbs items={breadcrumbItems} />
-                </Container>
-            </section>
-            <section>
-                <Container>
-                    <SectionTitle>{t("searchPage.title")}</SectionTitle>
-                    <Styled.Top>
-                        <Styled.Count>{resultLabel}</Styled.Count>
-                        <Select
-                            value={sort}
-                            onChange={handleSortChange}
-                            aria-label={t("searchPage.sortAria")}
-                        >
-                            <option value="relevance">{t("searchPage.sortRelevance")}</option>
+        <section><Container>
+            <BreadCrumbs items={breadcrumbItems} />
+            <SectionTitle>{title}</SectionTitle>
+
+            <Styled.Layout>
+                <Styled.Side>
+                    <Styled.FiltersToggle
+                        type="button"
+                        aria-expanded={filtersOpen}
+                        aria-controls={FILTERS_ID}
+                        onClick={() => setFiltersOpen((value) => !value)}
+                    >
+                        {t("searchPage.filters")}
+                        {activeFilterCount > 0 && <span>{activeFilterCount}</span>}
+                    </Styled.FiltersToggle>
+                    <SearchFilters
+                        id={FILTERS_ID}
+                        expanded={filtersOpen}
+                        categoryCounts={categoryCounts}
+                        categoryFilter={categoryFilter}
+                        categoryLabels={categoryLabels}
+                        titleCategory={t("searchPage.category")}
+                        titlePriceRange={t("searchPage.priceRange")}
+                        minPlaceholder={t("searchPage.min")}
+                        maxPlaceholder={t("searchPage.max")}
+                        minPrice={minPrice}
+                        maxPrice={maxPrice}
+                        onCategoryChange={handleCategoryChange}
+                        onMinPriceChange={(event) => applyParamsPatch({ min: event.target.value || null })}
+                        onMaxPriceChange={(event) => applyParamsPatch({ max: event.target.value || null })}
+                        onReset={handleResetFilters}
+                        resetLabel={t("searchPage.reset")}
+                        showReset={activeFilterCount > 0}
+                    />
+                    <Styled.Sort>
+                        <label htmlFor="search-sort">{t("searchPage.sortAria")}</label>
+                        <Select id="search-sort" value={sort} onChange={handleSortChange}>
+                            <option value="relevance">{t(rawQuery ? "searchPage.sortRelevance" : "searchPage.sortDefault")}</option>
                             <option value="price-asc">{t("searchPage.sortPriceAsc")}</option>
                             <option value="price-desc">{t("searchPage.sortPriceDesc")}</option>
                             <option value="name">{t("searchPage.sortName")}</option>
                         </Select>
-                    </Styled.Top>
+                    </Styled.Sort>
+                </Styled.Side>
 
-                    <Styled.Layout>
-                        <div>
-                            {filtered.length === 0 ? (
-                                <Styled.Empty>
-                                    <Text>{t("searchPage.empty")}</Text>
-                                </Styled.Empty>
-                            ) : (
-                                <>
-                                    <Styled.Products>
-                                        {paginated.map((product) => (
-                                            <ProductCard
-                                                key={product.id}
-                                                product={product}
-                                                variant={product.cardVariant}
-                                            />
-                                        ))}
-                                    </Styled.Products>
-                                    <Pagination
-                                        page={currentPage}
-                                        pageCount={pageCount}
-                                        onChange={setPage}
+                <section>
+                    <Styled.CountRow>
+                        <Styled.Count aria-live="polite">{t("searchPage.resultCount", { count: filtered.length })}</Styled.Count>
+                        {rawQuery && <Styled.TextButton type="button" onClick={() => applyParamsPatch({ q: null })}>
+                            {t("searchPage.clearSearch")}
+                        </Styled.TextButton>}
+                    </Styled.CountRow>
+                    {filtered.length === 0 ? (
+                        <Styled.Empty>
+                            <Text>{t("searchPage.empty")}</Text>
+                            <Styled.TextButton type="button" onClick={handleResetAll}>{t("searchPage.resetAll")}</Styled.TextButton>
+                        </Styled.Empty>
+                    ) : (
+                        <>
+                            <Styled.Products>
+                                {paginated.map((product) => (
+                                    <ProductCard
+                                        key={product.id}
+                                        product={product}
+                                        variant={product.cardVariant}
+                                        preorder={preorderByProduct.get(product.id)}
+                                        purchaseLink={preorderByProduct.has(product.id)}
                                     />
-                                </>
-                            )}
-                        </div>
-
-                        <SearchFilters
-                            categoryFilter={categoryFilter}
-                            categoryLabels={categoryLabels}
-                            titleCategory={t("searchPage.category")}
-                            titlePriceRange={t("searchPage.priceRange")}
-                            minPlaceholder={t("searchPage.min")}
-                            maxPlaceholder={t("searchPage.max")}
-                            minPrice={minPrice}
-                            maxPrice={maxPrice}
-                            onCategoryChange={handleCategoryChange}
-                            onMinPriceChange={handleMinPriceChange}
-                            onMaxPriceChange={handleMaxPriceChange}
-                            onReset={handleResetFilters}
-                            resetLabel={t("searchPage.reset")}
-                        />
-                    </Styled.Layout>
-                </Container>
-            </section>
-        </>
+                                ))}
+                            </Styled.Products>
+                            <Pagination page={currentPage} pageCount={pageCount} onChange={setPage} />
+                        </>
+                    )}
+                </section>
+            </Styled.Layout>
+        </Container></section>
     );
 };
 

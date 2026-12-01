@@ -4,6 +4,7 @@ import { readAmount } from "./amount";
 import { CartContext } from "./cart-context";
 import { resolveRegionId, sdk } from "./medusa";
 import { useAuth } from "./use-auth";
+import { usePreorders } from "./use-preorders";
 const CART_STORAGE_KEY = "teoo-shop-cart-id";
 
 const readStoredCartId = () => {
@@ -94,6 +95,8 @@ const CartProvider = ({ children }) => {
     const [isUpdating, setIsUpdating] = useState(false);
     const [error, setError] = useState(null);
 
+    const preorderState = usePreorders(cartState.items.map(item => item.variantId));
+
     const syncCart = useCallback((cart) => {
         writeStoredCartId(cart?.id || null);
         setCartState(normalizeCart(cart));
@@ -153,7 +156,7 @@ const CartProvider = ({ children }) => {
                     await createCart();
                 } catch {
                     if (isMounted) {
-                        setError("Could not load cart");
+                        setError("errors.loadCart");
                     }
                 }
             } finally {
@@ -209,7 +212,7 @@ const CartProvider = ({ children }) => {
 
                 return nextCart;
             } catch {
-                setError("Could not update cart");
+                setError("errors.updateCart");
                 return null;
             } finally {
                 setIsUpdating(false);
@@ -369,7 +372,7 @@ const CartProvider = ({ children }) => {
                 syncCart({ ...activeCart, payment_collection });
                 return payment_collection;
             } catch {
-                setError("Could not start payment");
+                setError("errors.startPayment");
                 return null;
             } finally {
                 setIsUpdating(false);
@@ -392,7 +395,7 @@ const CartProvider = ({ children }) => {
 
         try {
             const activeCart = await ensureCart();
-            const data = await sdk.store.cart.complete(activeCart.id);
+            const data = await sdk.client.fetch(`/store/carts/${activeCart.id}/complete-preorder`, { method: "POST" });
 
             if (data.type === "order") {
                 resetCart();
@@ -400,10 +403,10 @@ const CartProvider = ({ children }) => {
             }
 
             syncCart(data.cart);
-            return { error: data.error?.message || "Could not place the order" };
+            return { error: data.error?.message || "errors.placeOrder" };
         } catch {
-            setError("Could not place the order");
-            return { error: "Could not place the order" };
+            setError("errors.placeOrder");
+            return { error: "errors.placeOrder" };
         } finally {
             setIsUpdating(false);
         }
@@ -412,6 +415,9 @@ const CartProvider = ({ children }) => {
     const value = useMemo(
         () => ({
             ...cartState,
+            items: cartState.items.map(item => ({ ...item, preorder: preorderState.preorders[item.variantId] || null })),
+            preordersLoading: preorderState.isLoading,
+            preordersError: preorderState.error,
             addItem,
             applyPromotion,
             clearCart,
@@ -432,6 +438,9 @@ const CartProvider = ({ children }) => {
             addItem,
             applyPromotion,
             cartState,
+            preorderState.preorders,
+            preorderState.isLoading,
+            preorderState.error,
             clearCart,
             completeCart,
             error,

@@ -8,22 +8,26 @@ const Header = styled.header`
     // read as a single bar, not a plain row with an unrelated card stuck
     // under it.
     @media (max-width: 1000px) {
-        padding-block: 12px;
+        padding-block: 10px;
+        z-index: 20;
         background: ${({ theme }) =>
             theme.mode === "light" ? theme.ui.modal.bgLight : theme.ui.modal.bgDark};
         border-bottom: 1px solid ${({ theme }) => theme.ui.panel.border};
     }
 `;
 
-const Box = styled.header`
+const Box = styled.div`
     display: flex;
     align-items: center;
     justify-content: space-between;
     width: 100%;
+    @media (max-width: 1000px) { min-height: 64px; }
 `;
 
 const Logo = styled.img`
     @media (max-width: 1000px) {
+        width: 180px;
+        flex-shrink: 0;
         display: ${({ $hidden }) => ($hidden ? "none" : "block")};
     }
 `;
@@ -44,7 +48,8 @@ const MobileQuick = styled.div`
 
     @media (max-width: 1000px) {
         display: flex;
-        width: 100%;
+        flex: 1;
+        min-width: 0;
     }
 
     // The menu button is always the last child here, whether or not the
@@ -60,8 +65,8 @@ const MobileQuick = styled.div`
 const MobileIcons = styled.div`
     display: flex;
     align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
+    gap: 8px;
+    flex-wrap: nowrap;
 `;
 
 const MobileMenuPanel = styled.div`
@@ -76,15 +81,18 @@ const MobileMenuPanel = styled.div`
         left: 0;
         right: 0;
         z-index: 900;
-        padding: 16px;
-        border-radius: 0 0 14px 14px;
-        border: 1px solid ${({ theme }) => theme.ui.panel.border};
-        border-top: none;
+        padding: 0 10px 12px;
+        border-radius: 0 0 16px 16px;
+        border-bottom: 1px solid ${({ theme }) => theme.ui.panel.border};
         background: ${({ theme }) =>
             theme.mode === "light" ? theme.ui.modal.bgLight : theme.ui.modal.bgDark};
-        box-shadow: ${({ theme }) => theme.ui.iconButton.hoverShadow};
+        box-shadow: 0 10px 18px rgba(0, 0, 0, 0.08);
+
+        form { box-shadow: none; background: ${({ theme }) => theme.mode === "light" ? "#f6f6f7" : "#242527"}; }
+        form:hover { transform: none; box-shadow: none; }
     }
 `;
+
 
 const Styled = {
     Header,

@@ -23,7 +23,7 @@ const CartModal = ({ isOpen, onClose }) => {
             <Styled.Container>
                 <Styled.Title>{t("cart.title")}</Styled.Title>
                 {isLoading && <LoadingState message={t("common.loading")} />}
-                {error && <Styled.StatusMessage $tone="error">{error}</Styled.StatusMessage>}
+                {error && <Styled.StatusMessage $tone="error">{t(error)}</Styled.StatusMessage>}
                 {!isLoading && items.length === 0 && (
                     <Styled.EmptyState>
                         <Styled.StatusMessage>{t("cart.empty")}</Styled.StatusMessage>
@@ -38,6 +38,7 @@ const CartModal = ({ isOpen, onClose }) => {
                                 name={item.name}
                                 options={item.options}
                                 price={item.price}
+                                preorder={item.preorder}
                                 count={item.quantity}
                                 setCount={(count) => setItemQuantity(item.lineId, count)}
                                 onRemove={() => removeItem(item.lineId)}

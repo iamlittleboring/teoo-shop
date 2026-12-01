@@ -20,6 +20,7 @@ const resources = {
     uk: {
         translation: {
             common: {
+                home: "Головна",
                 loading: "Завантаження...",
                 loadingProducts: "Завантаження товарів...",
                 loadingProduct: "Завантаження товару...",
@@ -70,7 +71,7 @@ const resources = {
                 },
             },
             footer: {
-                copyright: "© Teoo shop 2024",
+                copyright: "© Teoo shop {{year}}",
                 terms: "Публічна оферта",
                 privacy: "Конфіденційність",
                 returns: "Повернення",
@@ -196,15 +197,6 @@ const resources = {
                 missing: "Деталі замовлення недоступні. Перевір пошту — туди надіслано підтвердження.",
                 backHome: "На головну",
             },
-            favorites: {
-                title: "Вподобані",
-                empty: "У вас поки немає вподобаних.",
-                remove: "Видалити",
-                clear: "Очистити вподобані",
-                add: "Додати у вподобані",
-                open: "Відкрити вподобані",
-                removeItem: "Прибрати з вподобаних",
-            },
             account: {
                 title: "Акаунт",
                 empty: "Тут скоро з'явиться вміст акаунта.",
@@ -318,24 +310,27 @@ const resources = {
             },
             searchPage: {
                 title: "Пошук",
-                resultCount: "{{count}} результатів",
-                resultCountFor: "{{count}} результатів для \"{{query}}\"",
+                catalog: "Каталог",
+                titleFor: "Пошук: «{{query}}»",
+                resultCount_one: "{{count}} товар",
+                resultCount_few: "{{count}} товари",
+                resultCount_many: "{{count}} товарів",
+                resultCount_other: "{{count}} товару",
+                clearSearch: "Очистити",
+                filters: "Фільтри",
                 sortAria: "Сортувати товари",
-                sortRelevance: "Сортування: За релевантністю",
-                sortPriceAsc: "Ціна: Від дешевих",
-                sortPriceDesc: "Ціна: Від дорогих",
+                sortDefault: "Спершу пресейли",
+                sortRelevance: "За релевантністю",
+                sortPriceAsc: "Ціна: від дешевих",
+                sortPriceDesc: "Ціна: від дорогих",
                 sortName: "Назва: A-Z",
-                empty: "Товари за вашими фільтрами не знайдено.",
+                empty: "Нічого не знайшли за цими фільтрами.",
+                resetAll: "Скинути пошук і фільтри",
                 category: "Категорія",
-                priceRange: "Діапазон цін",
-                min: "Мін",
-                max: "Макс",
+                priceRange: "Ціна, грн",
+                min: "Від",
+                max: "До",
                 reset: "Скинути фільтри",
-                categories: {
-                    tshirts: "Футболки",
-                    hoodies: "Худі",
-                    accessories: "Аксесуари",
-                },
             },
             searchInput: {
                 open: "Відкрити пошук",
@@ -343,19 +338,41 @@ const resources = {
                 placeholder: "Пошук",
             },
             home: {
-                fallbackTitle: "Товари",
+                presaleBadge: "Пресейл",
+                presales: "Ще на пресейлі",
+                inStock: "Уже в наявності",
+                intro: "Це мій магазин. Тут знайдеш одяг для справжніх гігачадів.",
+                shop: "До всіх товарів",
+                hero: {
+                    presaleLead: "ПРЕ",
+                    presaleAccent: "СЕЙЛ.",
+                    shipsOn: "Відправка {{date}}.",
+                    preorderCta: "Передзамовити",
+                },
             },
             product: {
                 notFound: "Товар не знайдено",
                 failedLoad: "Не вдалося завантажити товар",
             },
-            productTypes: {
-                tshirt: "футболка",
-                hoodie: "худі",
-                accessory: "аксесуар",
-            },
             collection: {
                 notFound: "Колекцію не знайдено",
+            },
+            commerce: {
+                preorder: "Передзамовлення",
+                expectedShipping: "Очікуване відправлення: {{date}}",
+                newsletter: "Новини, колекції та акції",
+                reminders: "Нагадування про покупки",
+                transactionalNote: "Повідомлення про замовлення та безпеку акаунта надходять незалежно від цих налаштувань.",
+                preferencesLoadError: "Не вдалося завантажити підписки.",
+                retry: "Спробувати ще раз",
+                availabilityError: "Не вдалося перевірити умови покупки. Оновіть сторінку.",
+            },
+            errors: {
+                loadProducts: "Не вдалося завантажити товари.",
+                loadCart: "Не вдалося завантажити кошик.",
+                updateCart: "Не вдалося оновити кошик.",
+                startPayment: "Не вдалося розпочати оплату.",
+                placeOrder: "Не вдалося оформити замовлення.",
             },
             pagination: {
                 prev: "Назад",
@@ -367,6 +384,7 @@ const resources = {
     en: {
         translation: {
             common: {
+                home: "Home",
                 loading: "Loading...",
                 loadingProducts: "Loading products...",
                 loadingProduct: "Loading product...",
@@ -416,7 +434,7 @@ const resources = {
                 },
             },
             footer: {
-                copyright: "© Teoo shop 2024",
+                copyright: "© Teoo shop {{year}}",
                 terms: "Terms of service",
                 privacy: "Privacy",
                 returns: "Returns",
@@ -542,15 +560,6 @@ const resources = {
                 missing: "Order details aren't available. Check your email for confirmation.",
                 backHome: "Go home",
             },
-            favorites: {
-                title: "Favorites",
-                empty: "You have no favorites yet.",
-                remove: "Remove",
-                clear: "Clear favorites",
-                add: "Add to favorites",
-                open: "Open favorites",
-                removeItem: "Remove from favorites",
-            },
             account: {
                 title: "Account",
                 empty: "Account content will appear here soon.",
@@ -662,24 +671,25 @@ const resources = {
             },
             searchPage: {
                 title: "Search",
-                resultCount: "{{count}} results",
-                resultCountFor: "{{count}} results for \"{{query}}\"",
+                catalog: "Catalog",
+                titleFor: "Search: “{{query}}”",
+                resultCount_one: "{{count}} product",
+                resultCount_other: "{{count}} products",
+                clearSearch: "Clear",
+                filters: "Filters",
                 sortAria: "Sort products",
-                sortRelevance: "Sort: Relevance",
-                sortPriceAsc: "Price: Low to high",
-                sortPriceDesc: "Price: High to low",
+                sortDefault: "Presales first",
+                sortRelevance: "Relevance",
+                sortPriceAsc: "Price: low to high",
+                sortPriceDesc: "Price: high to low",
                 sortName: "Name: A-Z",
-                empty: "No products match your filters.",
+                empty: "Nothing matches these filters.",
+                resetAll: "Clear search and filters",
                 category: "Category",
-                priceRange: "Price range",
-                min: "Min",
-                max: "Max",
+                priceRange: "Price, UAH",
+                min: "From",
+                max: "To",
                 reset: "Reset filters",
-                categories: {
-                    tshirts: "T-Shirts",
-                    hoodies: "Hoodies",
-                    accessories: "Accessories",
-                },
             },
             searchInput: {
                 open: "Open search",
@@ -687,19 +697,41 @@ const resources = {
                 placeholder: "Search",
             },
             home: {
-                fallbackTitle: "Products",
+                presaleBadge: "Presale",
+                presales: "More on presale",
+                inStock: "In stock now",
+                intro: "This is my shop. Clothes for real gigachads live here.",
+                shop: "Shop all",
+                hero: {
+                    presaleLead: "PRE",
+                    presaleAccent: "ORDER.",
+                    shipsOn: "Ships {{date}}.",
+                    preorderCta: "Pre-order",
+                },
             },
             product: {
                 notFound: "Product not found",
                 failedLoad: "Failed to load product",
             },
-            productTypes: {
-                tshirt: "t-shirt",
-                hoodie: "hoodie",
-                accessory: "accessory",
-            },
             collection: {
                 notFound: "Collection not found",
+            },
+            commerce: {
+                preorder: "Pre-order",
+                expectedShipping: "Expected dispatch: {{date}}",
+                newsletter: "News, collections and offers",
+                reminders: "Shopping reminders",
+                transactionalNote: "Order and account security emails are sent regardless of these preferences.",
+                preferencesLoadError: "Unable to load email preferences.",
+                retry: "Try again",
+                availabilityError: "Unable to check purchase conditions. Please reload the page.",
+            },
+            errors: {
+                loadProducts: "Could not load products.",
+                loadCart: "Could not load the cart.",
+                updateCart: "Could not update the cart.",
+                startPayment: "Could not start payment.",
+                placeOrder: "Could not place the order.",
             },
             pagination: {
                 prev: "Prev",
@@ -733,3 +765,4 @@ if (typeof document !== "undefined") {
 }
 
 export default i18n;
+

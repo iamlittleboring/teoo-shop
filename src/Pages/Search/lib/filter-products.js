@@ -17,7 +17,16 @@ const buildCategoryLabels = (categories) =>
 
 const filterAndSortProducts = (
     products,
-    { availableCategoryHandles, categoryFilter, maxPrice, minPrice, query, sort }
+    {
+        availableCategoryHandles,
+        categoryFilter,
+        maxPrice,
+        minPrice,
+        presaleIds = new Set(),
+        presalesFirst = false,
+        query,
+        sort,
+    }
 ) => {
     const min = minPrice ? Number(minPrice) : -Infinity;
     const max = maxPrice ? Number(maxPrice) : Infinity;
@@ -41,6 +50,10 @@ const filterAndSortProducts = (
         list = [...list].sort((a, b) => b.price - a.price);
     } else if (sort === "name") {
         list = [...list].sort((a, b) => a.name.localeCompare(b.name));
+    } else if (presalesFirst) {
+        // Default catalog order: open presales lead, everything else keeps
+        // its original order (Array#sort is stable).
+        list = [...list].sort((a, b) => Number(presaleIds.has(b.id)) - Number(presaleIds.has(a.id)));
     }
 
     return list;
