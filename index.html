@@ -1,44 +1,26 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="uk">
-    <head>
-        <meta charset="UTF-8" />
-        <link rel="icon" type="image/svg+xml" href="/small-logo.png" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap"
-            rel="stylesheet"
-        />
-
-        <title>Teoo Shop — стріт-одяг з України</title>
-        <meta
-            name="description"
-            content="Teoo Shop — худі, світшоти, футболки та шорти зі щільної тканини і чистою посадкою. Швидка відправка по Україні, обмін розміру без зайвого квесту."
-        />
-        <meta name="robots" content="index, follow" />
-        <meta name="theme-color" content="#000000" />
-
-        <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="Teoo Shop" />
-        <meta property="og:title" content="Teoo Shop — стріт-одяг з України" />
-        <meta
-            property="og:description"
-            content="Худі, світшоти, футболки та шорти зі щільної тканини і чистою посадкою. Швидка відправка по Україні, обмін розміру без зайвого квесту."
-        />
-        <meta property="og:image" content="/small-logo.png" />
-        <meta property="og:locale" content="uk_UA" />
-
-        <meta name="twitter:card" content="summary" />
-        <meta name="twitter:title" content="Teoo Shop — стріт-одяг з України" />
-        <meta
-            name="twitter:description"
-            content="Худі, світшоти, футболки та шорти зі щільної тканини і чистою посадкою. Швидка відправка по Україні, обмін розміру без зайвого квесту."
-        />
-        <meta name="twitter:image" content="/small-logo.png" />
-    </head>
-    <body>
-        <div id="root"></div>
-        <script type="module" src="/src/main.jsx"></script>
-    </body>
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>teoo</title>
+    <style>
+      html[data-theme="light"] { background: #f1f1ef; }
+      html[data-theme="dark"] { background: #0f0f11; }
+    </style>
+    <script>
+      // Apply the stored theme before first paint to avoid a flash.
+      try {
+        var m = localStorage.getItem("teoo-theme") || "system";
+        var d = m === "dark" || (m === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = d ? "dark" : "light";
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>

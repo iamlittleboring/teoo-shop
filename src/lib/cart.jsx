@@ -1,0 +1,281 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+
+import { useAuth } from "./auth";
+import { readAmount } from "./format";
+import { resolveRegionId, sdk } from "./medusa";
+import { usePreorders } from "./preorders";
+
+const CartContext = createContext(null);
+const STORAGE_KEY = "teoo-shop-cart-id";
+
+const storage = {
+    get: () => {
+        try {
+            return localStorage.getItem(STORAGE_KEY);
+        } catch {
+            return null;
+        }
+    },
+    set: (id) => {
+        try {
+            if (id) localStorage.setItem(STORAGE_KEY, id);
+            else localStorage.removeItem(STORAGE_KEY);
+        } catch {
+            // keep the in-memory cart
+        }
+    },
+};
+
+// Selected options are stored in line item metadata at add time; older items
+// fall back to the variant's expanded options.
+const mapItem = (item) => {
+    const options =
+        item?.metadata?.options ||
+        (item?.variant?.options || []).map((o) => ({ title: o?.option?.title || "", value: o?.value || "" }));
+    return {
+        id: item.id,
+        variantId: item.variant_id || item.variant?.id || null,
+        productId: item.product_id || item.variant?.product_id || null,
+        image: item.thumbnail || "",
+        name: item.product_title || item.title || "",
+        options,
+        optionsLabel: options.map((o) => o.value).filter(Boolean).join(" / ") || item.variant_title || "",
+        price: readAmount(item.unit_price),
+        quantity: readAmount(item.quantity) || 1,
+    };
+};
+
+const CartProvider = ({ children }) => {
+    const { customer } = useAuth();
+    const [cart, setCart] = useState(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isUpdating, setIsUpdating] = useState(false);
+    const [error, setError] = useState(null);
+    const [isOpen, setIsOpen] = useState(false);
+    const cartRef = useRef(null);
+
+    const sync = useCallback((next) => {
+        cartRef.current = next;
+        storage.set(next?.id || null);
+        setCart(next);
+    }, []);
+
+    const create = useCallback(async () => {
+        const region_id = await resolveRegionId();
+        const { cart: next } = await sdk.store.cart.create({ region_id });
+        sync(next);
+        return next;
+    }, [sync]);
+
+    // Completed carts can't be modified, so a stored one that is already
+    // completed is dropped and replaced.
+    const ensure = useCallback(async () => {
+        if (cartRef.current?.id && !cartRef.current.completed_at) return cartRef.current;
+        const stored = storage.get();
+        if (stored) {
+            try {
+                const { cart: existing } = await sdk.store.cart.retrieve(stored);
+                if (!existing.completed_at) {
+                    sync(existing);
+                    return existing;
+                }
+            } catch {
+                // stale id
+            }
+            storage.set(null);
+        }
+        return create();
+    }, [create, sync]);
+
+    useEffect(() => {
+        const stored = storage.get();
+        const boot = stored
+            ? sdk.store.cart
+                  .retrieve(stored)
+                  .then(({ cart: existing }) => (existing.completed_at ? (storage.set(null), null) : sync(existing)))
+                  .catch(() => storage.set(null))
+            : Promise.resolve();
+        boot.catch(() => setError("errors.loadCart")).finally(() => setIsLoading(false));
+    }, [sync]);
+
+    // A guest cart is attributed to whoever cart.customer_id says, so hand it
+    // over once the customer signs in.
+    useEffect(() => {
+        if (!customer?.id || !cart?.id || cart.customer_id === customer.id) return;
+        sdk.store.cart
+            .transferCart(cart.id)
+            .then(({ cart: next }) => sync(next))
+            .catch(() => {});
+    }, [customer?.id, cart?.id, cart?.customer_id, sync]);
+
+    const mutate = useCallback(
+        async (fn, errorKey = "errors.updateCart") => {
+            setIsUpdating(true);
+            setError(null);
+            try {
+                const active = await ensure();
+                const res = await fn(active);
+                const next = res?.cart || res?.parent || null;
+                if (next) sync(next);
+                return next;
+            } catch (err) {
+                setError(errorKey);
+                throw err;
+            } finally {
+                setIsUpdating(false);
+            }
+        },
+        [ensure, sync]
+    );
+
+    const items = useMemo(() => (cart?.items || []).map(mapItem).sort((a, b) => a.id.localeCompare(b.id)), [cart]);
+    const preorderState = usePreorders(items.map((i) => i.variantId));
+
+    const addItem = useCallback(
+        ({ variantId, quantity = 1, options = [] }) => {
+            const existing = items.find((i) => i.variantId === variantId);
+            if (existing) {
+                return mutate((c) => sdk.store.cart.updateLineItem(c.id, existing.id, { quantity: existing.quantity + quantity }));
+            }
+            return mutate((c) =>
+                sdk.store.cart.createLineItem(c.id, {
+                    variant_id: variantId,
+                    quantity,
+                    metadata: options.length ? { options } : {},
+                })
+            );
+        },
+        [items, mutate]
+    );
+
+    const removeItem = useCallback((lineId) => mutate((c) => sdk.store.cart.deleteLineItem(c.id, lineId)), [mutate]);
+
+    const setQuantity = useCallback(
+        (lineId, quantity) =>
+            quantity <= 0
+                ? removeItem(lineId)
+                : mutate((c) => sdk.store.cart.updateLineItem(c.id, lineId, { quantity })),
+        [mutate, removeItem]
+    );
+
+    const clear = useCallback(
+        () =>
+            mutate(async (c) => {
+                await Promise.all((c.items || []).map((i) => sdk.store.cart.deleteLineItem(c.id, i.id)));
+                return sdk.store.cart.retrieve(c.id);
+            }),
+        [mutate]
+    );
+
+    const updateCheckoutInfo = useCallback(
+        ({ email, shippingAddress, billingAddress }) =>
+            mutate((c) =>
+                sdk.store.cart.update(c.id, {
+                    email,
+                    shipping_address: shippingAddress,
+                    billing_address: billingAddress || shippingAddress,
+                })
+            ),
+        [mutate]
+    );
+
+    const setShippingMethod = useCallback(
+        (optionId, data) =>
+            mutate((c) => sdk.store.cart.addShippingMethod(c.id, { option_id: optionId, ...(data ? { data } : {}) })),
+        [mutate]
+    );
+
+    const promotion = useCallback(
+        (code, method) =>
+            mutate(
+                (c) => sdk.client.fetch(`/store/carts/${c.id}/promotions`, { method, body: { promo_codes: [code] } }),
+                "errors.promo"
+            ),
+        [mutate]
+    );
+
+    const initiatePayment = useCallback(
+        async (providerId) => {
+            setIsUpdating(true);
+            setError(null);
+            try {
+                const active = await ensure();
+                const { payment_collection } = await sdk.store.payment.initiatePaymentSession(active, {
+                    provider_id: providerId,
+                });
+                sync({ ...active, payment_collection });
+                return payment_collection;
+            } catch (err) {
+                setError("errors.startPayment");
+                throw err;
+            } finally {
+                setIsUpdating(false);
+            }
+        },
+        [ensure, sync]
+    );
+
+    // Forgets the cart locally (after an order, logout or account deletion).
+    const reset = useCallback(() => {
+        storage.set(null);
+        cartRef.current = null;
+        setCart(null);
+    }, []);
+
+    // [custom] complete-preorder places the order instead of the stock /complete.
+    const complete = useCallback(async () => {
+        setIsUpdating(true);
+        setError(null);
+        try {
+            const active = await ensure();
+            const data = await sdk.client.fetch(`/store/carts/${active.id}/complete-preorder`, { method: "POST" });
+            if (data.type === "order") {
+                reset();
+                return { order: data.order };
+            }
+            if (data.cart) sync(data.cart);
+            return { error: data.error?.message || "errors.placeOrder" };
+        } catch {
+            setError("errors.placeOrder");
+            return { error: "errors.placeOrder" };
+        } finally {
+            setIsUpdating(false);
+        }
+    }, [ensure, reset, sync]);
+
+    const value = useMemo(() => {
+        const itemTotal = readAmount(cart?.item_total ?? cart?.subtotal);
+        return {
+            cart,
+            items: items.map((i) => ({ ...i, preorder: preorderState.preorders[i.variantId] || null })),
+            itemCount: items.reduce((s, i) => s + i.quantity, 0),
+            subtotal: itemTotal || items.reduce((s, i) => s + i.price * i.quantity, 0),
+            currency: cart?.currency_code || "uah",
+            preordersLoading: preorderState.isLoading,
+            preordersError: preorderState.error,
+            isLoading,
+            isUpdating,
+            error,
+            isOpen,
+            open: () => setIsOpen(true),
+            close: () => setIsOpen(false),
+            addItem,
+            removeItem,
+            setQuantity,
+            clear,
+            updateCheckoutInfo,
+            setShippingMethod,
+            applyPromotion: (code) => promotion(code, "POST"),
+            removePromotion: (code) => promotion(code, "DELETE"),
+            initiatePayment,
+            complete,
+            reset,
+        };
+    }, [cart, items, preorderState, isLoading, isUpdating, error, isOpen, addItem, removeItem, setQuantity, clear, updateCheckoutInfo, setShippingMethod, promotion, initiatePayment, complete, reset]);
+
+    return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+};
+
+const useCart = () => useContext(CartContext);
+
+export { CartProvider, useCart };

@@ -1,12 +1,10 @@
-import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import tsconfigPaths from "vite-tsconfig-paths";
+import { defineConfig } from "vite";
 
-// https://vite.dev/config/
+// Backend redirects (Google OAuth, mono payments, email links) point at
+// STOREFRONT_URL=http://127.0.0.1:5173, so the dev server listens there.
 export default defineConfig({
-    plugins: [react(), tsconfigPaths()],
-    server: {
-        host: '127.0.0.1',
-        port: 5173
-    }
+    plugins: [react()],
+    server: { host: "127.0.0.1", port: 5173, strictPort: true },
+    preview: { host: "127.0.0.1", port: 5173 },
 });

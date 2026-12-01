@@ -1,64 +1,56 @@
-# Teoo shop
+# teoo storefront
 
-Welcome to **Teoo Shop**, an online store built using modern front-end technologies and following the Feature-Sliced Design (FSD) architecture. This project aims to provide a scalable and maintainable e-commerce solution with React as the core framework.
+React 19 + Vite storefront for the `teoo-shop-backend` (Medusa v2).
 
-## 🌟 Features
-- **Modern UI**: Responsive and user-friendly design for seamless shopping experiences.
-- **Feature-Sliced Design**: Clean project structure for better scalability and maintainability.
-- **State Management**: Utilizes popular state management libraries for predictable application behavior.
-- **Dynamic Routing**: Efficient navigation using React Router.
+- Styling: styled-components, light / dark / system themes (`src/theme`)
+- i18n: i18next, Ukrainian, English, Polish (`src/i18n`)
+- Animation: Motion (`motion/react`), respects `prefers-reduced-motion`
+- Backend calls: `@medusajs/js-sdk` in `src/lib`, documented in `docs/backend-api.md`
 
-## 🏗️ Project Structure (FSD)
-```
-src/
-├── App/                # Composition root: app bootstrap, router, layout, app-level theme wiring
-├── Pages/              # Route-level screens (Home, Search, Product, Collection, NotFound)
-├── Widgets/            # Large page blocks (Header, Footer, BottomNav, ImageViewer)
-├── Features/           # User actions/use-cases (cart modal, favorites modal, filters, breadcrumbs)
-├── Entities/           # Business entities and their UI/data (ProductCard, CartItem)
-└── Shared/             # Shared ui/config/styles/lib/assets used across all layers
+## Run
+
+```bash
+cp .env.example .env   # fill in the publishable key
+npm install
+npm run dev            # http://127.0.0.1:5173
 ```
 
-Project-specific note:
-- Context providers and shared state hooks are located in `src/Shared/lib` (`CartProvider`, `FavoritesProvider`, `ThemeContextProvider`, hooks).
-- `src/App` does not own all providers; it composes providers from `Shared/lib`, applies `AppThemeProvider`, and mounts the router.
+The backend's `STOREFRONT_URL`, `STORE_CORS` and `AUTH_CORS` must include the dev URL:
+Google OAuth, mono payments and email links redirect back to it.
 
-## 💻 Installation
+## Structure
 
-Install dependencies and start the development server.
+| Path | What |
+|---|---|
+| `src/app` | router, layout, account-link redirects |
+| `src/lib` | Medusa client, cart / auth providers, products, checkout, account API |
+| `src/components` | header, footer, drawers, product card, Nova Poshta picker |
+| `src/pages` | home, catalog / search / collection, product, checkout, confirmation, account, legal |
+| `src/ui` | styled primitives: buttons, form controls, feedback, motion helpers |
 
-```sh
-git clone https://github.com/iamlittleboring/teoo-shop.git
-cd teoo-shop
-npm i
-npm run dev
-```
+## Home hero slider
 
-Open your browser and navigate to [http://localhost:5173](http://localhost:5173).
+A full-screen slider driven from Medusa, no backend code needed. Slides, in order:
+open and announced presales (soonest deadline first, with a countdown), then products flagged
+for the hero (newest first). If nothing is flagged, the newest products with a photo top the
+slider up to 4 screens. Up to 3 product images float behind the copy, tilted; transparent PNG cut-outs look best.
 
-## Commands
+**Presales** come from the preorder module on variants: `status = "enabled"` and
+`available_date` (presale end / ship date). They join the slider automatically.
 
-```sh
-npm run dev      # start dev server
-npm run lint     # static checks
-npm test         # unit tests (node:test)
-npm run build    # production build
-npm run preview  # preview production build
-```
+**Product metadata** (Admin → product → Metadata), all optional:
 
-## What was improved
+| Key | Value | Effect |
+|---|---|---|
+| `hero` | `true` | Put the product in the slider |
+| `hero_theme` | `graphite`, `bone`, `cobalt`, `moss` | Preset palette (default: cycles in this order) |
+| `hero_bg` | `#rrggbb` | Custom background, overrides `hero_theme` |
+| `hero_ink` | `#rrggbb` | Text colour; by default dark or light, whichever reads on the background |
+| `hero_title` | text | Headline instead of the product name |
+| `hero_text` | text | One line under the headline |
+| `presale_starts_at` | ISO date-time, e.g. `2026-12-05T18:00:00+02:00` | Presale is announced with a countdown to the start and cannot be ordered until then |
 
-- Added i18n with `i18next`/`react-i18next` (UA/EN), including language switch in footer flags and localized UI labels.
-- Added a dedicated Search page with query param support (`/search?q=`), sorting, category filters, and price range filters.
-- Refactored cart/favorites modal items into shared UI building blocks and improved cart item controls.
-- Reorganized config: theme tokens moved to `Shared/config/styles.js`, with clean package-style exports from `Shared/config/index.js`.
-- Improved dev architecture for Fast Refresh by separating component modules (`.jsx`) from non-React modules (`.js`).
-- Updated header Instagram action to open the official page: [https://www.instagram.com/teoo.shop](https://www.instagram.com/teoo.shop).
-- Polished active icon button borders for cleaner visual states.
+Invalid values are ignored. Code: `buildSlides` in `src/lib/hero.js`, `presaleOf` in `src/lib/preorders.js`.
 
-## TODO
-
-- Build full checkout flow with stepper (Cart -> Contacts -> Delivery -> Payment -> Confirm).
-- Add auth flow (email/social) and profile modal integration.
-- Move i18n resources to split JSON namespaces for easier scaling.
-- Add e2e tests for cart, favorites, search filters, and checkout happy path.
+The `presale_starts_at` gate is client-side only: the backend's `complete-preorder` route must also
+reject carts whose preorder variants have `metadata.presale_starts_at` in the future.
