@@ -76,3 +76,18 @@ export const Wordmark = styled.strong`
     font-size: 1.5rem;
     letter-spacing: -0.07em;
 `;
+
+export const Powered = styled(Container)`
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 24px;
+    font-size: 0.75rem;
+    color: ${({ theme }) => theme.color.muted};
+    svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+    }
+`;

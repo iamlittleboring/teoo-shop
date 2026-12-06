@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { openConsent } from "../lib/analytics";
 import { Container } from "../ui/layout";
 
-import { Wrap, Top, Mark, Bottom, Wordmark } from "./Footer.styled";
+import { Wrap, Top, Mark, Bottom, Wordmark, Powered } from "./Footer.styled";
 
 const Footer = () => {
     const { t } = useTranslation();
@@ -59,6 +59,12 @@ const Footer = () => {
                     <InstagramLogo size={18} /> Instagram
                 </a>
             </Bottom>
+            <Powered>
+                powered by
+                <svg viewBox="0 0 256 256" role="img" aria-label="TP">
+                    <path d="M179.423 108.743C190.295 108.743 199.109 99.9293 199.109 89.0572C199.109 78.1892 190.302 69.3782 179.435 69.3715L179.423 69.3715L126.665 69.3715V226.857H87.2935V69.3715L18 69.3715V30H179.423C212.039 30 238.48 56.4408 238.48 89.0572C238.48 121.674 212.039 148.114 179.423 148.114L179.423 226.857H140.052V108.743L179.423 108.743Z" />
+                </svg>
+            </Powered>
         </Wrap>
     );
 };
