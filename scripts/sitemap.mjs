@@ -6,15 +6,13 @@ import { writeFileSync } from "node:fs";
 import { loadEnv } from "vite";
 
 const env = loadEnv(process.env.NODE_ENV === "development" ? "development" : "production", process.cwd(), "VITE_");
-// On Vercel the production domain is known at build time even without VITE_SITE_URL.
-const vercelSite = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "";
-const site = (env.VITE_SITE_URL || vercelSite).replace(/\/$/, "");
+const site = (env.VITE_SITE_URL || "").replace(/\/$/, "");
 const backend = (env.VITE_MEDUSA_BACKEND_URL || "http://127.0.0.1:9000").replace(/\/$/, "");
 const out = new URL("../public/", import.meta.url);
 
 // Search engines reject relative <loc> and Sitemap: URLs, so a deploy without a site URL must not ship them.
 if (!site) {
-    if (process.env.VERCEL || process.env.CI) throw new Error("[sitemap] set VITE_SITE_URL (e.g. https://example.com)");
+    if (process.env.CF_PAGES || process.env.CI) throw new Error("[sitemap] set VITE_SITE_URL (e.g. https://example.com)");
     console.warn("[sitemap] VITE_SITE_URL is not set; robots.txt/sitemap.xml use relative paths (local build only)");
 }
 

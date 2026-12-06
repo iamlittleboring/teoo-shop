@@ -1,18 +1,19 @@
 // Link previews for social crawlers (Telegram, Viber, Facebook, ...), which don't run JS.
-// vercel.json rewrites /product/:slug here only for their user agents; people and Googlebot get the SPA.
-const BACKEND = (process.env.VITE_MEDUSA_BACKEND_URL || "").replace(/\/$/, "");
-const SITE = (process.env.VITE_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "")).replace(/\/$/, "");
+// public/_routes.json runs this only on product URLs; people and Googlebot get the SPA via next().
 const LOCALES = { uk: ["uk-UA", "uk_UA"], en: ["en-GB", "en_GB"], pl: ["pl-PL", "pl_PL"] };
+const BOTS = /facebookexternalhit|Facebot|Twitterbot|TelegramBot|WhatsApp|Viber|Slackbot|Discordbot|LinkedInBot|Pinterest|vkShare|SkypeUriPreview|redditbot|Embedly/i;
+const PRODUCT_PATH = /^\/(?:(en|pl)\/)?product\/([^/]+)\/?$/;
 
 const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-const fetchProduct = async (slug, locale) => {
+const fetchProduct = async (env, slug, locale) => {
+    const backend = (env.VITE_MEDUSA_BACKEND_URL || "").replace(/\/$/, "");
     const fields = "fields=title,subtitle,description,handle,thumbnail,*images";
     const url = slug.startsWith("prod_")
-        ? `${BACKEND}/store/products/${encodeURIComponent(slug)}?${fields}`
-        : `${BACKEND}/store/products?handle=${encodeURIComponent(slug)}&limit=1&${fields}`;
+        ? `${backend}/store/products/${encodeURIComponent(slug)}?${fields}`
+        : `${backend}/store/products?handle=${encodeURIComponent(slug)}&limit=1&${fields}`;
     const res = await fetch(url, {
-        headers: { "x-publishable-api-key": process.env.VITE_MEDUSA_PUBLISHABLE_KEY || "", "x-medusa-locale": locale },
+        headers: { "x-publishable-api-key": env.VITE_MEDUSA_PUBLISHABLE_KEY || "", "x-medusa-locale": locale },
         signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return null;
@@ -35,25 +36,34 @@ ${image ? `<meta property="og:image" content="${e(image)}"><meta name="twitter:i
 </head><body><h1>${e(title)}</h1><p>${e(description)}</p><a href="${e(url)}">${e(url)}</a></body></html>`;
 };
 
-export default async function handler(req, res) {
-    const lang = LOCALES[req.query.lang] ? req.query.lang : "uk";
-    const slug = String(req.query.slug || "").slice(0, 200);
+const html = (body, status, cache) =>
+    new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache } });
+
+export const onRequest = async ({ request, env, next }) => {
+    const url = new URL(request.url);
+    const match = PRODUCT_PATH.exec(url.pathname);
+    if (!match || !BOTS.test(request.headers.get("user-agent") || "")) return next();
+
+    const lang = match[1] || "uk";
     let product = null;
+    let slug = "";
     try {
-        if (BACKEND && slug) product = await fetchProduct(slug, LOCALES[lang][0]);
+        slug = decodeURIComponent(match[2]).slice(0, 200);
+        if (env.VITE_MEDUSA_BACKEND_URL) product = await fetchProduct(env, slug, LOCALES[lang][0]);
     } catch {
-        // backend down or slow: answer 404 below rather than hang the crawler
+        // bad escape, backend down or slow: answer 404 below rather than hang the crawler
     }
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
-    if (!product) {
-        res.setHeader("Cache-Control", "public, s-maxage=60");
-        return res.status(404).send("<!doctype html><title>Not found — teoo</title>");
-    }
+    if (!product) return html("<!doctype html><title>Not found — teoo</title>", 404, "public, max-age=60");
+
+    const site = (env.VITE_SITE_URL || url.origin).replace(/\/$/, "");
     const prefix = lang === "uk" ? "" : `/${lang}`;
     const image = product.images?.[0]?.url || product.thumbnail || "";
     const description = (product.subtitle || product.description || "").replace(/\s+/g, " ").trim().slice(0, 160);
-    res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=86400");
-    res.status(200).send(renderPage({ lang, title: `${product.title} — teoo`, description, image, url: `${SITE}${prefix}/product/${product.handle || slug}` }));
-}
+    return html(
+        renderPage({ lang, title: `${product.title} — teoo`, description, image, url: `${site}${prefix}/product/${product.handle || slug}` }),
+        200,
+        "public, max-age=600, stale-while-revalidate=86400",
+    );
+};
 
 export { escapeHtml, renderPage };

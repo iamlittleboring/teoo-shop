@@ -1,7 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
-// vercel.json allows fetch() to any https host because it can't know the backend URL;
+// public/_headers allows fetch() to any https host because it can't know the backend URL;
 // this meta narrows it to the backend and analytics (a page enforces both policies).
 const connectSrcPolicy = (backendUrl) => ({
     name: "connect-src-policy",

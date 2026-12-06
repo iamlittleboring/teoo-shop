@@ -97,8 +97,7 @@ What the frontend expects from the backend:
 ## Other services (not Medusa)
 
 - **Sentry** (`@sentry/react`): error monitoring, enabled only when `VITE_SENTRY_DSN` is set.
-- **Vercel Analytics** (`@vercel/analytics`): `<Analytics />` in `src/App/index.jsx`.
-- **Hosting:** `vercel.json` rewrites every path to `/` (SPA). The comment in `.env` mentions Cloudflare Pages, so the target host is not settled.
+- **Hosting:** Cloudflare Pages. With no `404.html` in `dist`, Pages serves `index.html` for every path (SPA). Headers live in `public/_headers`; `functions/_middleware.js` answers social crawlers on product URLs (limited by `public/_routes.json`).
 
 ## Notes for a rewrite
 

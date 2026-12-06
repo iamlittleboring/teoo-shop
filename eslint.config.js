@@ -24,8 +24,12 @@ export default defineConfig([
         rules: { "react-refresh/only-export-components": "off" },
     },
     {
-        // Run in Node: Vercel functions and build config.
-        files: ["api/**", "vite.config.js"],
+        // Build config runs in Node; Pages Functions run on Workers.
+        files: ["vite.config.js", "scripts/**"],
         languageOptions: { globals: globals.node },
+    },
+    {
+        files: ["functions/**"],
+        languageOptions: { globals: globals.serviceworker },
     },
 ]);
