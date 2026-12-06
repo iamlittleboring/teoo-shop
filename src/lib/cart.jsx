@@ -2,7 +2,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { attributionMetadata, trackItems } from "./analytics";
 import { useAuth } from "./auth";
-import { readAmount } from "./format";
 import { resolveRegionId, sdk } from "./medusa";
 import { usePreorders } from "./preorders";
 
@@ -27,25 +26,19 @@ const storage = {
     },
 };
 
-// Selected options are stored in line item metadata at add time; older items
-// fall back to the variant's expanded options.
-const mapItem = (item) => {
-    const options =
-        item?.metadata?.options ||
-        (item?.variant?.options || []).map((o) => ({ title: o?.option?.title || "", value: o?.value || "" }));
-    return {
-        id: item.id,
-        variantId: item.variant_id || item.variant?.id || null,
-        productId: item.product_id || item.variant?.product_id || null,
-        productHandle: item.product_handle || null,
-        image: item.thumbnail || "",
-        name: item.product_title || item.title || "",
-        options,
-        optionsLabel: options.map((o) => o.value).filter(Boolean).join(" / ") || item.variant_title || "",
-        price: readAmount(item.unit_price),
-        quantity: readAmount(item.quantity) || 1,
-    };
-};
+// Selected options are stored in line item metadata when the item is added.
+const mapItem = (item) => ({
+    id: item.id,
+    variantId: item.variant_id,
+    productId: item.product_id,
+    productHandle: item.product_handle,
+    image: item.thumbnail,
+    name: item.product_title,
+    options: item.metadata?.options || [],
+    optionsLabel: item.metadata?.options?.map((o) => o.value).join(" / ") || item.variant_title,
+    price: item.unit_price,
+    quantity: item.quantity,
+});
 
 const CartProvider = ({ children }) => {
     const { customer } = useAuth();
@@ -184,7 +177,7 @@ const CartProvider = ({ children }) => {
     const clear = useCallback(
         () =>
             mutate(async (c) => {
-                await Promise.all((c.items || []).map((i) => sdk.store.cart.deleteLineItem(c.id, i.id)));
+                await Promise.all(c.items.map((i) => sdk.store.cart.deleteLineItem(c.id, i.id)));
                 return sdk.store.cart.retrieve(c.id);
             }),
         [mutate]
@@ -269,12 +262,11 @@ const CartProvider = ({ children }) => {
     }, [ensure, reset, sync]);
 
     const value = useMemo(() => {
-        const itemTotal = readAmount(cart?.item_total ?? cart?.subtotal);
         return {
             cart,
             items: items.map((i) => ({ ...i, preorder: preorderState.preorders[i.variantId] || null })),
             itemCount: items.reduce((s, i) => s + i.quantity, 0),
-            subtotal: itemTotal || items.reduce((s, i) => s + i.price * i.quantity, 0),
+            subtotal: cart?.item_total ?? 0,
             currency: cart?.currency_code || "uah",
             preordersLoading: preorderState.isLoading,
             preordersError: preorderState.error,

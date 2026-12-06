@@ -46,9 +46,7 @@ const Options = styled.ul`
     }
 `;
 
-// [custom] backend proxy to Nova Poshta; `configured: false` means it has no API key and the picker
-// falls back to manual entry. Identical lookups share one promise (the proxy answers 502 to bursts of
-// identical requests); a failure is retried once, then evicted so a later call can try again.
+// Identical lookups share one promise; a failure is retried once, then evicted so a later call can try again.
 const npCache = new Map();
 const npFetch = (path, query) => {
     const key = `${path}?${new URLSearchParams(query)}`;
@@ -65,7 +63,7 @@ const npFetch = (path, query) => {
 // were fetched for, so "loading" is derived instead of set from the effect.
 const useLookup = (query, enabled, fetcher, pick) => {
     const q = enabled ? query.trim() : "";
-    const [state, setState] = useState({ q: "", results: [], configured: true });
+    const [state, setState] = useState({ q: "", results: [] });
     const fetchRef = useRef(fetcher);
     useEffect(() => {
         fetchRef.current = fetcher;
@@ -76,7 +74,7 @@ const useLookup = (query, enabled, fetcher, pick) => {
         const timer = setTimeout(() => {
             fetchRef
                 .current(q)
-                .then((res) => !cancelled && setState({ q, results: pick(res) || [], configured: res?.configured !== false }))
+                .then((res) => !cancelled && setState({ q, results: pick(res) || [] }))
                 .catch(() => !cancelled && setState((s) => ({ ...s, q, results: [] })));
         }, 280);
         return () => {
@@ -85,8 +83,8 @@ const useLookup = (query, enabled, fetcher, pick) => {
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [q]);
-    if (q.length < 2) return { results: [], loading: false, configured: state.configured };
-    return { results: state.results, loading: state.q !== q, configured: state.configured };
+    if (q.length < 2) return { results: [], loading: false };
+    return { results: state.results, loading: state.q !== q };
 };
 
 const ComboField = ({ label, value, onChange, placeholder, open, loading, results, onPick, render }) => {
@@ -128,7 +126,6 @@ const NovaPoshtaPicker = ({ locationType = "warehouse", defaultLocation, onSelec
     const [streetQuery, setStreetQuery] = useState("");
     const [street, setStreet] = useState(null);
     const [building, setBuilding] = useState("");
-    const [manual, setManual] = useState({ city: "", detail: "" });
 
     const cities = useLookup(cityQuery, !city, (q) => npFetch("/store/nova-poshta/cities", { q }), (r) => r.cities);
     const streets = useLookup(
@@ -193,34 +190,6 @@ const NovaPoshtaPicker = ({ locationType = "warehouse", defaultLocation, onSelec
             {(p) => <Textarea {...p} value={note || ""} onChange={(e) => onNoteChange(e.target.value)} placeholder={t("checkout.courierNotePlaceholder")} />}
         </Field>
     );
-
-    if (!cities.configured) {
-        const changeManual = (patch) => {
-            const next = { ...manual, ...patch };
-            setManual(next);
-            onSelect(
-                next.city.trim() && next.detail.trim()
-                    ? isCourier
-                        ? { npCityName: next.city.trim(), deliveryAddress: `${next.detail.trim()}, ${next.city.trim()}` }
-                        : { npCityName: next.city.trim(), npWarehouseNumber: next.detail.trim() }
-                    : null
-            );
-        };
-        return (
-            <Stack $gap={16}>
-                <Notice>{t("checkout.np.manualNote")}</Notice>
-                <Grid2>
-                    <Field label={t("checkout.np.manualCity")}>
-                        {(p) => <Input {...p} value={manual.city} onChange={(e) => changeManual({ city: e.target.value })} />}
-                    </Field>
-                    <Field label={isCourier ? t("checkout.np.manualStreet") : t("checkout.np.manualWarehouse")}>
-                        {(p) => <Input {...p} value={manual.detail} onChange={(e) => changeManual({ detail: e.target.value })} />}
-                    </Field>
-                </Grid2>
-                {courierNote}
-            </Stack>
-        );
-    }
 
     return (
         <Stack $gap={16}>

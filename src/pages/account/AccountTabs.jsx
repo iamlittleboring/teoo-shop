@@ -6,7 +6,7 @@ import styled from "styled-components";
 import { NovaPoshtaPicker } from "../../components/NovaPoshtaPicker";
 import { useAuth } from "../../lib/auth";
 import { useCart } from "../../lib/cart";
-import { formatDate, readAmount } from "../../lib/format";
+import { formatDate } from "../../lib/format";
 import { sdk } from "../../lib/medusa";
 import { useAsync, useSubmit } from "../../lib/useAsync";
 import { Button } from "../../ui/Button";
@@ -147,15 +147,15 @@ const OrdersTab = () => {
                                 <Pill>{t(`account.orders.fulfillment.${fulfillment}`, { defaultValue: fulfillment })}</Pill>
                                 <Pill>{t(`account.orders.payment.${payment}`, { defaultValue: payment })}</Pill>
                                 <strong>
-                                    <Price amount={readAmount(o.total)} currency={o.currency_code || "uah"} />
+                                    <Price amount={o.total} currency={o.currency_code} />
                                 </strong>
                             </div>
                         </header>
                         <ul aria-label={t("account.orders.items", { count: o.items?.length || 0 })}>
-                            {(o.items || []).map((i) => {
-                                const name = i.product_title || i.title || "";
+                            {o.items.map((i) => {
+                                const name = i.product_title;
                                 return (
-                                    <li key={i.id} title={`${name} ${i.variant_title || ""} × ${readAmount(i.quantity) || 1}`}>
+                                    <li key={i.id} title={`${name} ${i.variant_title} × ${i.quantity}`}>
                                         {i.thumbnail ? <img src={i.thumbnail} alt={name} /> : <span data-ph />}
                                     </li>
                                 );
@@ -203,7 +203,7 @@ const ProfileTab = () => {
 const DeliveryTab = () => {
     const { t } = useTranslation();
     const { customer, updateProfile } = useAuth();
-    const saved = customer.metadata?.favoriteWarehouse || null;
+    const saved = customer.metadata?.favoriteWarehouse;
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(null);
     const [state, run] = useSubmit();

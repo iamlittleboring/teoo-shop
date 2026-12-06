@@ -60,13 +60,10 @@ const useProductPreorders = (products) => {
     return { byProduct, isLoading, error };
 };
 
-// Presale phase for one product. The preorder (set per variant in Medusa Admin) gives the
-// opening (starts_at) and the end (available_date: stock arrives and the presale closes).
-// Before starts_at the presale is announced with a countdown but not orderable.
-// Legacy: product metadata `presale_starts_at` still works when starts_at is empty.
+// Presale phase: announced with a countdown before starts_at, orderable until available_date (stock arrives).
 const presaleOf = (product, preorder, now = Date.now()) => {
     if (!preorder) return null;
-    const start = Date.parse(preorder.starts_at || product.metadata?.presale_starts_at);
+    const start = Date.parse(preorder.starts_at);
     const end = Date.parse(preorder.available_date);
     const upcoming = Number.isFinite(start) && start > now;
     return {

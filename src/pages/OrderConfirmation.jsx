@@ -7,7 +7,6 @@ import styled from "styled-components";
 
 import { trackPurchase } from "../lib/analytics";
 import { useAuth } from "../lib/auth";
-import { readAmount } from "../lib/format";
 import { Button } from "../ui/Button";
 import { Price } from "../ui/feedback";
 import { Container, Display, Muted, Small, Stack } from "../ui/layout";
@@ -91,7 +90,7 @@ const OrderConfirmationPage = () => {
                                             {i.variant_title} × {i.quantity}
                                         </Small>
                                     </div>
-                                    <Price amount={readAmount(i.unit_price) * readAmount(i.quantity)} currency={order.currency_code} />
+                                    <Price amount={i.unit_price * i.quantity} currency={order.currency_code} />
                                 </li>
                             ))}
                         </Items>

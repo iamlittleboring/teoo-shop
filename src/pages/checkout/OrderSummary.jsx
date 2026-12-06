@@ -5,7 +5,6 @@ import styled from "styled-components";
 
 import { CartLines } from "../../components/CartDrawer";
 import { useCart } from "../../lib/cart";
-import { readAmount } from "../../lib/format";
 import { Button } from "../../ui/Button";
 import { Price } from "../../ui/feedback";
 import { Input } from "../../ui/form";
@@ -76,11 +75,11 @@ const OrderSummary = ({ cashOnDelivery }) => {
     };
 
     const method = cart?.shipping_methods?.[0];
-    const shippingTotal = readAmount(cart?.shipping_total);
-    const discount = readAmount(cart?.discount_total);
-    const total = readAmount(cart?.total) || subtotal + shippingTotal;
+    const shippingTotal = cart?.shipping_total ?? 0;
+    const discount = cart?.discount_total ?? 0;
+    const total = cart?.total ?? 0;
     const fee = cashOnDelivery ? Math.round(total * 0.01 + 10) : 0;
-    const itemsSubtotal = discount ? readAmount(cart?.original_item_total) || subtotal + discount : subtotal;
+    const itemsSubtotal = discount ? cart.original_item_total : subtotal;
     const codes = (cart?.promotions || []).filter((p) => p.code);
 
     return (

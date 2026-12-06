@@ -7,7 +7,6 @@ import { NovaPoshtaPicker } from "../components/NovaPoshtaPicker";
 import { trackItems } from "../lib/analytics";
 import { useAuth } from "../lib/auth";
 import { useCart } from "../lib/cart";
-import { readAmount } from "../lib/format";
 import { sdk } from "../lib/medusa";
 import { Seo } from "../lib/seo";
 import { Button } from "../ui/Button";
@@ -331,7 +330,7 @@ const CheckoutPage = () => {
                                             {list.map((o) => {
                                                 const checked = o.id === optionId;
                                                 const type = NP_LOCATION_TYPES[o.type?.code];
-                                                const amount = readAmount(o.calculated_price?.calculated_amount ?? o.amount);
+                                                const amount = o.calculated_price?.calculated_amount ?? o.amount;
                                                 return (
                                                     <Choice
                                                         key={o.id}

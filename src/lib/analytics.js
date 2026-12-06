@@ -138,7 +138,7 @@ const trackPageView = () =>
 // Items accept both mapped cart lines/products and raw Medusa order lines.
 const gaItem = (i) => ({
     item_id: i.productId || i.product_id || i.id,
-    item_name: i.name || i.product_title || i.title || "",
+    item_name: i.name || i.product_title,
     item_variant: i.optionsLabel || i.variant_title || undefined,
     item_category: i.categories?.[0]?.name,
     price: Number(i.price ?? i.unit_price) || 0,
@@ -161,7 +161,7 @@ const trackPurchase = (order) => {
     const sent = (read(PURCHASES_KEY) || "").split(",");
     if (!loaded || sent.includes(order.id)) return;
     write(PURCHASES_KEY, [...sent.slice(-19), order.id].filter(Boolean).join(","));
-    trackItems("purchase", order.items || [], {
+    trackItems("purchase", order.items, {
         currency: order.currency_code,
         transaction_id: order.display_id ? String(order.display_id) : order.id,
         value: Number(order.total) || 0,

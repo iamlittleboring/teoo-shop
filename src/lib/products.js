@@ -15,86 +15,61 @@ const LIST_FIELDS = [
 ].join(",");
 const DETAIL_FIELDS = `${LIST_FIELDS},*options,*variants.options`;
 
-// A "Sale" price list drops calculated_amount below original_amount.
-const getVariantPrice = (variant) => {
-    const calculated = Number(variant?.calculated_price?.calculated_amount);
-    const original = Number(variant?.calculated_price?.original_amount);
-    if (Number.isFinite(calculated)) {
-        return {
-            price: calculated,
-            originalPrice: Number.isFinite(original) && original > calculated ? original : null,
-        };
-    }
-    const first = Number(variant?.prices?.[0]?.amount);
-    return { price: Number.isFinite(first) ? first : 0, originalPrice: null };
+const mapVariant = (variant) => {
+    // A "Sale" price list drops calculated_amount below original_amount.
+    const { calculated_amount: price, original_amount: original } = variant.calculated_price;
+    return {
+        id: variant.id,
+        title: variant.title,
+        price,
+        originalPrice: original > price ? original : null,
+        // Untracked inventory is always orderable.
+        inStock: !variant.manage_inventory || variant.inventory_quantity > 0,
+        options: (variant.options || []).map((o) => ({ title: o.option?.title, value: o.value })),
+    };
 };
 
-// Untracked inventory is always orderable; only a tracked zero is out of stock.
-const isInStock = (variant) =>
-    variant?.manage_inventory === false || Number(variant?.inventory_quantity) > 0;
-
-const mapVariant = (variant) => ({
-    id: variant?.id || null,
-    title: variant?.title || "",
-    ...getVariantPrice(variant),
-    inStock: isInStock(variant),
-    options: (variant?.options || []).map((o) => ({ title: o?.option?.title || "", value: o?.value ?? "" })),
-});
-
 const mapProduct = (product) => {
-    const variants = (product?.variants || []).map(mapVariant);
+    const variants = product.variants.map(mapVariant);
     const cheapest = [...variants].sort((a, b) => a.price - b.price)[0];
-    const images = [...new Set((product?.images || []).map((i) => i?.url).filter(Boolean))];
-    if (!images.length && product?.thumbnail) images.push(product.thumbnail);
+    const images = product.images.length ? product.images.map((i) => i.url) : [product.thumbnail].filter(Boolean);
 
     return {
         id: product.id,
         handle: product.handle,
         name: product.title,
-        subtitle: product.subtitle || "",
+        subtitle: product.subtitle,
         description: product.description || "",
-        price: cheapest?.price || 0,
-        originalPrice: cheapest?.originalPrice || null,
-        inStock: variants.length === 0 || variants.some((v) => v.inStock),
-        image: images[0] || "",
+        price: cheapest?.price ?? 0,
+        originalPrice: cheapest?.originalPrice ?? null,
+        inStock: !variants.length || variants.some((v) => v.inStock),
+        image: images[0],
         images,
         createdAt: product.created_at,
-        categories: (product?.categories || []).map((c) => ({ id: c.id, name: c.name, handle: c.handle })),
-        collection: product?.collection
-            ? { id: product.collection.id, name: product.collection.title, handle: product.collection.handle }
-            : null,
-        // Editable in Medusa Admin; drives the presale hero (see presaleOf in lib/preorders.js).
+        categories: product.categories,
+        collection: product.collection && { ...product.collection, name: product.collection.title },
         metadata: product.metadata || {},
-        // Admin metadata `size_chart` on the product, else on one of its categories:
-        // rows separated by ";" or new lines, cells by "|", first row is the header.
-        // e.g. "Розмір | Груди, см | Довжина, см; S | 96 | 68; M | 102 | 70"
-        sizeChart: String(product.metadata?.size_chart || product.categories?.find((c) => c.metadata?.size_chart)?.metadata.size_chart || "")
+        // Admin metadata `size_chart` on the product or one of its categories, e.g.
+        // "Розмір | Груди, см; S | 96; M | 102": rows split by ";" or new lines, cells by "|", first row is the header.
+        sizeChart: String(product.metadata?.size_chart || product.categories.find((c) => c.metadata?.size_chart)?.metadata.size_chart || "")
             .split(/[;\n]/)
             .map((row) => row.split("|").map((cell) => cell.trim()))
             .filter((row) => row.some(Boolean)),
         variants,
-        options: (product?.options || []).map((o) => ({
-            id: o?.id,
-            title: o?.title || "",
-            values: [...new Set((o?.values || []).map((v) => v?.value).filter(Boolean))],
-        })),
+        options: (product.options || []).map((o) => ({ id: o.id, title: o.title, values: o.values.map((v) => v.value) })),
     };
 };
 
 const PAGE = 100;
 
-// The whole catalog is paged in by `count`; filtering runs in the browser.
+// The whole catalog is loaded; filtering runs in the browser.
 const getProducts = async () => {
     const region_id = await resolveRegionId();
     const all = [];
-    let offset = 0;
-    let count = Infinity;
-    while (offset < count) {
-        const res = await sdk.store.product.list({ fields: LIST_FIELDS, limit: PAGE, offset, region_id });
-        all.push(...(res.products || []));
-        count = res.count ?? all.length;
-        offset += PAGE;
-        if (!res.products?.length) break;
+    for (let count = Infinity; all.length < count; ) {
+        const res = await sdk.store.product.list({ fields: LIST_FIELDS, limit: PAGE, offset: all.length, region_id });
+        all.push(...res.products);
+        count = res.count;
     }
     return all.map(mapProduct);
 };
@@ -117,7 +92,7 @@ const searchProducts = async (query) => {
     const { products } = await sdk.client.fetch("/store/meilisearch/products", {
         query: { query, fields: LIST_FIELDS, limit: PAGE, region_id },
     });
-    return (products || []).map(mapProduct);
+    return products.map(mapProduct);
 };
 
 // URLs carry the handle; ids ("prod_...") still resolve so old links keep working.
@@ -125,7 +100,7 @@ const getProduct = async (handleOrId) => {
     const region_id = await resolveRegionId();
     if (handleOrId.startsWith("prod_")) {
         const { product } = await sdk.store.product.retrieve(handleOrId, { fields: DETAIL_FIELDS, region_id });
-        return product ? mapProduct(product) : null;
+        return mapProduct(product);
     }
     const { products } = await sdk.store.product.list({ handle: handleOrId, fields: DETAIL_FIELDS, region_id, limit: 1 });
     return products?.[0] ? mapProduct(products[0]) : null;
@@ -146,6 +121,6 @@ const pickVariant = (variants, selected) => {
     );
 };
 
-const isColorOption = (title) => /колір|цвет|color|kolor/i.test(String(title || ""));
+const isColorOption = (title) => /колір|цвет|color|kolor/i.test(title);
 
 export { getCatalog, getProduct, productPath, isColorOption, matchesOption, pickVariant, searchProducts };
