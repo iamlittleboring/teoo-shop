@@ -42,7 +42,7 @@ const PrivacyPage = () => (
                 <strong>Plata by Mono</strong> — для обробки онлайн-оплати карткою;
             </li>
             <li>
-                <strong>Resend</strong> — email, для надсилання листів про статус замовлення.
+                <strong>Amazon Web Services (Amazon SES)</strong> — email, для надсилання листів про замовлення та розсилок, на які ви підписалися.
             </li>
         </ul>
         <p>Ми не продаємо і не передаємо ваші дані третім особам для реклами чи маркетингу.</p>

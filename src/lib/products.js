@@ -65,6 +65,13 @@ const mapProduct = (product) => {
             : null,
         // Editable in Medusa Admin; drives the presale hero (see presaleOf in lib/preorders.js).
         metadata: product.metadata || {},
+        // Admin metadata `size_chart` on the product, else on one of its categories:
+        // rows separated by ";" or new lines, cells by "|", first row is the header.
+        // e.g. "Розмір | Груди, см | Довжина, см; S | 96 | 68; M | 102 | 70"
+        sizeChart: String(product.metadata?.size_chart || product.categories?.find((c) => c.metadata?.size_chart)?.metadata.size_chart || "")
+            .split(/[;\n]/)
+            .map((row) => row.split("|").map((cell) => cell.trim()))
+            .filter((row) => row.some(Boolean)),
         variants,
         options: (product?.options || []).map((o) => ({
             id: o?.id,
@@ -113,11 +120,18 @@ const searchProducts = async (query) => {
     return (products || []).map(mapProduct);
 };
 
-const getProduct = async (id) => {
+// URLs carry the handle; ids ("prod_...") still resolve so old links keep working.
+const getProduct = async (handleOrId) => {
     const region_id = await resolveRegionId();
-    const { product } = await sdk.store.product.retrieve(id, { fields: DETAIL_FIELDS, region_id });
-    return product ? mapProduct(product) : null;
+    if (handleOrId.startsWith("prod_")) {
+        const { product } = await sdk.store.product.retrieve(handleOrId, { fields: DETAIL_FIELDS, region_id });
+        return product ? mapProduct(product) : null;
+    }
+    const { products } = await sdk.store.product.list({ handle: handleOrId, fields: DETAIL_FIELDS, region_id, limit: 1 });
+    return products?.[0] ? mapProduct(products[0]) : null;
 };
+
+const productPath = (product) => `/product/${product.handle || product.id}`;
 
 const matchesOption = (variant, title, value) =>
     variant.options.some((o) => o.title === title && o.value === value);
@@ -134,4 +148,4 @@ const pickVariant = (variants, selected) => {
 
 const isColorOption = (title) => /колір|цвет|color|kolor/i.test(String(title || ""));
 
-export { getCatalog, getProduct, isColorOption, matchesOption, pickVariant, searchProducts };
+export { getCatalog, getProduct, productPath, isColorOption, matchesOption, pickVariant, searchProducts };

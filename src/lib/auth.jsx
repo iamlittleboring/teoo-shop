@@ -37,22 +37,26 @@ const AuthProvider = ({ children }) => {
     }, []);
 
     useEffect(() => {
-        refreshCustomer().finally(() => setIsLoading(false));
-    }, [refreshCustomer]);
+        sdk.store.customer
+            .retrieve()
+            .then(({ customer: next }) => setCustomer(next), () => setCustomer(null))
+            .finally(() => setIsLoading(false));
+    }, []);
 
     const login = useCallback(
-        async ({ email, password }) => {
-            await sdk.auth.login("customer", "emailpass", { email, password });
+        async ({ email, password, turnstile_token }) => {
+            await sdk.auth.login("customer", "emailpass", { email, password, turnstile_token });
             return refreshCustomer();
         },
         [refreshCustomer]
     );
 
     const register = useCallback(
-        async ({ email, password, first_name, last_name }) => {
-            await sdk.auth.register("customer", "emailpass", { email, password });
+        async ({ email, password, first_name, last_name, turnstile_token }) => {
+            await sdk.auth.register("customer", "emailpass", { email, password, turnstile_token });
             await sdk.store.customer.create({ email, first_name, last_name });
-            await sdk.auth.login("customer", "emailpass", { email, password });
+            // A refresh puts the new customer into the token; a second login would need a second captcha.
+            await sdk.auth.refresh();
             return refreshCustomer();
         },
         [refreshCustomer]

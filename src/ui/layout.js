@@ -50,32 +50,9 @@ const Small = styled.span`
     color: ${({ theme }) => theme.color.muted};
 `;
 
-const Rule = styled.hr`
-    border: 0;
-    border-top: 1px solid ${({ theme }) => theme.color.line};
-    margin: 0;
-`;
-
-const VisuallyHidden = styled.span`
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-`;
-
 const Stack = styled.div`
     display: grid;
     gap: ${({ $gap = 16 }) => `${$gap}px`};
 `;
 
-const Row = styled.div`
-    display: flex;
-    align-items: center;
-    gap: ${({ $gap = 12 }) => `${$gap}px`};
-    justify-content: ${({ $justify = "flex-start" }) => $justify};
-    flex-wrap: ${({ $wrap }) => ($wrap ? "wrap" : "nowrap")};
-`;
-
-export { Container, Display, Heading, Muted, Row, Rule, Section, Small, Stack, Title, VisuallyHidden };
+export { Container, Display, Heading, Muted, Section, Small, Stack, Title };

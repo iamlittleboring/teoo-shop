@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import styled from "styled-components";
 
-import { LANGUAGES } from "../i18n";
+import { LANG, LANGUAGES, switchLanguage } from "../i18n";
 import { useThemeMode } from "../theme/ThemeProvider";
 
 const Group = styled.div`
@@ -64,13 +64,13 @@ const Segmented = ({ id, label, options, value, onChange }) => (
 );
 
 const LanguageSwitch = ({ id = "lang" }) => {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     return (
         <Segmented
             id={`${id}-pill`}
             label={t("nav.language")}
-            value={i18n.resolvedLanguage}
-            onChange={(code) => i18n.changeLanguage(code)}
+            value={LANG}
+            onChange={switchLanguage}
             options={LANGUAGES.map((l) => ({ value: l.code, label: l.name, content: l.label }))}
         />
     );

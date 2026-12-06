@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import { createBrowserRouter } from "react-router-dom";
 
+import { BASENAME } from "../i18n";
 import { Layout } from "./Layout";
 
 const Home = lazy(() => import("../pages/Home"));
@@ -21,7 +22,7 @@ const router = createBrowserRouter([
             { path: "shop", element: <Catalog /> },
             { path: "search", element: <Catalog /> },
             { path: "collection/:slug", element: <Catalog /> },
-            { path: "product/:id", element: <Product /> },
+            { path: "product/:handle", element: <Product /> },
             { path: "checkout", element: <Checkout /> },
             { path: "order-confirmation", element: <OrderConfirmation /> },
             { path: "account", element: <Account /> },
@@ -31,6 +32,6 @@ const router = createBrowserRouter([
             { path: "*", element: <NotFound /> },
         ],
     },
-]);
+], { basename: BASENAME });
 
 export { router };

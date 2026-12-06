@@ -2,11 +2,12 @@ import { Check, Minus, Plus } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 
 import { ProductGrid } from "../components/ProductCard";
 import { useCart } from "../lib/cart";
+import { trackItems } from "../lib/analytics";
 import { formatDate } from "../lib/format";
 import { presaleOf, usePreorders, useProductPreorders } from "../lib/preorders";
 import { getCatalog, getProduct, isColorOption, matchesOption, pickVariant } from "../lib/products";
@@ -15,6 +16,7 @@ import { Button } from "../ui/Button";
 import { EmptyState, ErrorState, Notice, PreorderNotice, Price, Skeleton } from "../ui/feedback";
 import { Container, Heading, Section, Small, Stack } from "../ui/layout";
 import { EASE, Page, Reveal } from "../ui/motion";
+import { Seo } from "../lib/seo";
 
 const Layout = styled(Container)`
     display: grid;
@@ -178,7 +180,47 @@ const Details = styled.div`
         color: ${({ theme }) => theme.color.muted};
         white-space: pre-line;
     }
+    div[data-table] {
+        overflow-x: auto;
+        padding-bottom: 20px;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+    }
+    th,
+    td {
+        padding: 8px 12px 8px 0;
+        text-align: left;
+        white-space: nowrap;
+        border-bottom: 1px solid ${({ theme }) => theme.color.line};
+    }
+    th {
+        font-weight: 560;
+    }
+    td {
+        color: ${({ theme }) => theme.color.muted};
+    }
 `;
+
+const SCHEMA = "https://schema.org/";
+const productJsonLd = (product, hasPreorder, currency) => ({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    image: product.images,
+    description: product.description || product.subtitle || undefined,
+    sku: product.handle || product.id,
+    brand: { "@type": "Brand", name: "teoo" },
+    offers: {
+        "@type": "Offer",
+        price: product.price,
+        priceCurrency: currency.toUpperCase(),
+        availability: SCHEMA + (product.inStock ? "InStock" : hasPreorder ? "PreOrder" : "OutOfStock"),
+    },
+});
 
 const ProductSkeleton = () => (
     <Layout>
@@ -194,20 +236,32 @@ const ProductSkeleton = () => (
 
 const ProductPage = () => {
     const { t, i18n } = useTranslation();
-    const { id } = useParams();
-    const { data: product, isLoading, error, retry } = useAsync(() => getProduct(id), [id]);
-    const { addItem, open: openCart, isUpdating } = useCart();
+    const { handle } = useParams();
+    const navigate = useNavigate();
+    const { data: product, isLoading, error, retry } = useAsync(() => getProduct(handle), [handle]);
+    const { addItem, open: openCart, isUpdating, currency } = useCart();
     const [selected, setSelected] = useState({});
     const [quantity, setQuantity] = useState(1);
     const [status, setStatus] = useState(null);
 
     useEffect(() => {
-        if (!product) return;
+        if (product) trackItems("view_item", [product], { currency });
+    }, [product, currency]);
+
+    // Old links use the product id; move them to the readable handle URL.
+    useEffect(() => {
+        if (product?.handle && product.handle !== handle) navigate(`/product/${product.handle}`, { replace: true });
+    }, [product, handle, navigate]);
+
+    // A newly loaded product starts from its first in-stock variant (state adjusted during render, not in an effect).
+    const [shownProduct, setShownProduct] = useState(null);
+    if (product && product !== shownProduct) {
+        setShownProduct(product);
         const first = product.variants.find((v) => v.inStock) || product.variants[0];
         setSelected(Object.fromEntries((first?.options || []).map((o) => [o.title, o.value])));
         setQuantity(1);
         setStatus(null);
-    }, [product]);
+    }
 
     const variantIds = useMemo(() => product?.variants.map((v) => v.id) || [], [product]);
     const preorderState = usePreorders(variantIds);
@@ -215,7 +269,7 @@ const ProductPage = () => {
     const preorder = variant ? preorderState.preorders[variant.id] : null;
     const allChosen = product ? product.options.every((o) => selected[o.title]) : false;
     // Announced presales are visible before they open but cannot be ordered yet.
-    // shortcut: client-side gate only, the backend must also reject early preorders (see README "Presales").
+    // The backend rejects it too when the opening date is set on the preorder (starts_at), not for legacy metadata.
     const presale = product && preorder ? presaleOf(product, preorder) : null;
     const upcoming = presale?.phase === "upcoming";
     const canBuy = Boolean(variant) && allChosen && (variant.inStock || preorder) && !upcoming && !preorderState.isLoading && !preorderState.error;
@@ -250,6 +304,7 @@ const ProductPage = () => {
     if (error) {
         return (
             <Page>
+                <Seo noindex />
                 <Container>
                     <ErrorState message={t("errors.loadProduct")} onRetry={retry} />
                 </Container>
@@ -259,6 +314,7 @@ const ProductPage = () => {
     if (!product) {
         return (
             <Page>
+                <Seo title={t("product.notFound")} noindex />
                 <Container>
                     <EmptyState title={t("product.notFound")} action={<Button as={Link} to="/shop" $variant="outline">{t("checkout.emptyCartCta")}</Button>} />
                 </Container>
@@ -282,6 +338,7 @@ const ProductPage = () => {
 
     return (
         <Page>
+            <Seo title={product.name} description={product.subtitle || product.description} image={product.image || undefined} type="product" jsonLd={productJsonLd(product, Object.keys(preorderState.preorders).length > 0, currency)} />
             <Layout>
                 <Gallery>
                     {images.map((src, i) => (
@@ -396,6 +453,29 @@ const ProductPage = () => {
                                 <p>{product.description}</p>
                             </details>
                         )}
+                        {product.sizeChart.length > 1 && (
+                            <details>
+                                <summary>{t("product.sizeChart")}</summary>
+                                <div data-table>
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                {product.sizeChart[0].map((cell, i) => (
+                                                    <th key={i} scope="col">{cell}</th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {product.sizeChart.slice(1).map((row, r) => (
+                                                <tr key={r}>
+                                                    {row.map((cell, i) => (i === 0 ? <th key={i} scope="row">{cell}</th> : <td key={i}>{cell}</td>))}
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </details>
+                        )}
                         <details>
                             <summary>{t("product.delivery")}</summary>
                             <p>{t("product.deliveryText")}</p>
@@ -416,7 +496,7 @@ const ProductPage = () => {
                         <Reveal>
                             <Heading style={{ marginBottom: 32 }}>{t("product.related")}</Heading>
                         </Reveal>
-                        <ProductGrid products={relatedList} preorders={relatedPreorders.byProduct} />
+                        <ProductGrid products={relatedList} preorders={relatedPreorders.byProduct} listName="related" />
                     </Container>
                 </Section>
             )}

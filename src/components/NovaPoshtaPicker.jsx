@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import styled from "styled-components";
 
-import { npCities, npStreets, npWarehouses } from "../lib/checkout";
+import { sdk } from "../lib/medusa";
+import { useAsync } from "../lib/useAsync";
 import { Button } from "../ui/Button";
 import { Notice } from "../ui/feedback";
 import { Field, Grid2, Hint, Input, Select, Textarea } from "../ui/form";
@@ -45,36 +46,47 @@ const Options = styled.ul`
     }
 `;
 
-// Debounced lookup shared by the city and street comboboxes.
+// [custom] backend proxy to Nova Poshta; `configured: false` means it has no API key and the picker
+// falls back to manual entry. Identical lookups share one promise (the proxy answers 502 to bursts of
+// identical requests); a failure is retried once, then evicted so a later call can try again.
+const npCache = new Map();
+const npFetch = (path, query) => {
+    const key = `${path}?${new URLSearchParams(query)}`;
+    if (!npCache.has(key)) {
+        const request = () => sdk.client.fetch(path, { query });
+        const promise = request().catch(() => new Promise((r) => setTimeout(r, 600)).then(request));
+        promise.catch(() => npCache.delete(key));
+        npCache.set(key, promise);
+    }
+    return npCache.get(key);
+};
+
+// Debounced lookup shared by the city and street comboboxes. Results belong to the query they
+// were fetched for, so "loading" is derived instead of set from the effect.
 const useLookup = (query, enabled, fetcher, pick) => {
-    const [state, setState] = useState({ results: [], loading: false, configured: true });
+    const q = enabled ? query.trim() : "";
+    const [state, setState] = useState({ q: "", results: [], configured: true });
     const fetchRef = useRef(fetcher);
     useEffect(() => {
         fetchRef.current = fetcher;
     });
     useEffect(() => {
-        if (!enabled || query.trim().length < 2) {
-            setState((s) => ({ ...s, results: [], loading: false }));
-            return undefined;
-        }
+        if (q.length < 2) return undefined;
         let cancelled = false;
-        setState((s) => ({ ...s, loading: true }));
         const timer = setTimeout(() => {
             fetchRef
-                .current(query.trim())
-                .then((res) => {
-                    if (!cancelled)
-                        setState({ results: pick(res) || [], loading: false, configured: res?.configured !== false });
-                })
-                .catch(() => !cancelled && setState((s) => ({ ...s, results: [], loading: false })));
+                .current(q)
+                .then((res) => !cancelled && setState({ q, results: pick(res) || [], configured: res?.configured !== false }))
+                .catch(() => !cancelled && setState((s) => ({ ...s, q, results: [] })));
         }, 280);
         return () => {
             cancelled = true;
             clearTimeout(timer);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [query, enabled]);
-    return state;
+    }, [q]);
+    if (q.length < 2) return { results: [], loading: false, configured: state.configured };
+    return { results: state.results, loading: state.q !== q, configured: state.configured };
 };
 
 const ComboField = ({ label, value, onChange, placeholder, open, loading, results, onPick, render }) => {
@@ -112,16 +124,24 @@ const NovaPoshtaPicker = ({ locationType = "warehouse", defaultLocation, onSelec
     const isCourier = locationType === "courier";
     const [cityQuery, setCityQuery] = useState(defaultLocation?.cityName || "");
     const [city, setCity] = useState(defaultLocation ? { ref: defaultLocation.cityRef, name: defaultLocation.cityName } : null);
-    const [warehouses, setWarehouses] = useState({ list: [], loading: Boolean(defaultLocation), error: false });
-    const [attempt, setAttempt] = useState(0);
     const [warehouseRef, setWarehouseRef] = useState(defaultLocation?.warehouseRef || "");
     const [streetQuery, setStreetQuery] = useState("");
     const [street, setStreet] = useState(null);
     const [building, setBuilding] = useState("");
     const [manual, setManual] = useState({ city: "", detail: "" });
 
-    const cities = useLookup(cityQuery, !city, npCities, (r) => r.cities);
-    const streets = useLookup(streetQuery, isCourier && !!city && !street, (q) => npStreets(city?.settlementRef, q), (r) => r.streets);
+    const cities = useLookup(cityQuery, !city, (q) => npFetch("/store/nova-poshta/cities", { q }), (r) => r.cities);
+    const streets = useLookup(
+        streetQuery,
+        isCourier && !!city && !street,
+        (q) => npFetch("/store/nova-poshta/streets", { settlement_ref: city?.settlementRef, q }),
+        (r) => r.streets
+    );
+    const warehouseQuery = useAsync(
+        () => (isCourier || !city?.ref ? null : npFetch("/store/nova-poshta/warehouses", { city_ref: city.ref, type: locationType })),
+        [city?.ref, isCourier, locationType]
+    );
+    const warehouses = warehouseQuery.data?.warehouses || [];
 
     // Report a prefilled favourite branch once so the step can continue right away.
     useEffect(() => {
@@ -136,18 +156,6 @@ const NovaPoshtaPicker = ({ locationType = "warehouse", defaultLocation, onSelec
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    useEffect(() => {
-        if (isCourier || !city?.ref) return undefined;
-        let cancelled = false;
-        setWarehouses({ list: [], loading: true, error: false });
-        npWarehouses(city.ref, locationType)
-            .then((res) => !cancelled && setWarehouses({ list: res.warehouses || [], loading: false, error: false }))
-            .catch(() => !cancelled && setWarehouses({ list: [], loading: false, error: true }));
-        return () => {
-            cancelled = true;
-        };
-    }, [city?.ref, isCourier, locationType, attempt]);
-
     const pickCity = (next) => {
         setCity(next);
         setCityQuery(next.name);
@@ -160,7 +168,7 @@ const NovaPoshtaPicker = ({ locationType = "warehouse", defaultLocation, onSelec
 
     const pickWarehouse = (ref) => {
         setWarehouseRef(ref);
-        const w = warehouses.list.find((x) => x.ref === ref);
+        const w = warehouses.find((x) => x.ref === ref);
         onSelect(
             w
                 ? { npCityRef: city.ref, npCityName: city.name, npWarehouseRef: w.ref, npWarehouseDescription: w.description }
@@ -237,23 +245,23 @@ const NovaPoshtaPicker = ({ locationType = "warehouse", defaultLocation, onSelec
             {city && !isCourier && (
                 <Field label={locationType === "postomat" ? t("checkout.np.postomat") : t("checkout.np.warehouse")}>
                     {(p) =>
-                        warehouses.loading ? (
+                        warehouseQuery.isLoading ? (
                             <Hint>{t("checkout.np.searching")}</Hint>
-                        ) : warehouses.error ? (
+                        ) : warehouseQuery.error ? (
                             <Notice tone="error">
                                 {t("checkout.np.loadError")}{" "}
-                                <Button $variant="ghost" $size="s" onClick={() => setAttempt((n) => n + 1)}>
+                                <Button $variant="ghost" $size="s" onClick={warehouseQuery.retry}>
                                     {t("commerce.retry")}
                                 </Button>
                             </Notice>
-                        ) : warehouses.list.length === 0 ? (
+                        ) : warehouses.length === 0 ? (
                             <Hint>{t("checkout.np.noWarehouses")}</Hint>
                         ) : (
                             <Select {...p} value={warehouseRef} onChange={(e) => pickWarehouse(e.target.value)}>
                                 <option value="">
                                     {locationType === "postomat" ? t("checkout.np.postomatPlaceholder") : t("checkout.np.warehousePlaceholder")}
                                 </option>
-                                {warehouses.list.map((w) => (
+                                {warehouses.map((w) => (
                                     <option key={w.ref} value={w.ref}>
                                         {w.description}
                                     </option>

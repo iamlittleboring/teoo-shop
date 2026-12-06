@@ -1,17 +1,18 @@
 {
-  "name": "teoo-shop2",
+  "name": "teoo-shop-frontend",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/sitemap.mjs && vite build && node -e \"require('fs').copyFileSync('dist/index.html','dist/404.html')\"",
+    "sitemap": "node scripts/sitemap.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource-variable/onest": "^5.3.1",
-    "@medusajs/js-sdk": "^2.21.2",
+    "@medusajs/js-sdk": "^2.23.2",
     "@phosphor-icons/react": "^2.1.10",
     "i18next": "^27.1.5",
     "motion": "^14.14.0",

@@ -1,8 +1,12 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
+import { trackItems } from "../lib/analytics";
+import { useCart } from "../lib/cart";
 import { formatDate } from "../lib/format";
+import { productPath } from "../lib/products";
 import { Badge, Price, Skeleton } from "../ui/feedback";
 import { Reveal } from "../ui/motion";
 
@@ -84,7 +88,7 @@ const ProductCard = ({ product, preorder, ratio, index = 0 }) => {
     const [first, second] = product.images;
     return (
         <Reveal delay={(index % 4) * 0.06}>
-            <Card to={`/product/${product.id}`}>
+            <Card to={productPath(product)}>
                 <Media $ratio={ratio}>
                     {first ? (
                         <>
@@ -133,12 +137,21 @@ const Grid = styled.div`
     }
 `;
 
-const ProductGrid = ({ products, preorders, isLoading, cols, skeletons = 8 }) => (
-    <Grid $cols={cols}>
-        {isLoading
-            ? Array.from({ length: skeletons }, (_, i) => <CardSkeleton key={i} />)
-            : products.map((p, i) => <ProductCard key={p.id} product={p} preorder={preorders?.get(p.id)} index={i} />)}
-    </Grid>
-);
+const ProductGrid = ({ products, preorders, isLoading, cols, skeletons = 8, listName }) => {
+    const { currency } = useCart();
+    const ids = isLoading ? "" : products.map((p) => p.id).join();
+    useEffect(() => {
+        if (ids) trackItems("view_item_list", products, { currency, item_list_name: listName });
+        // Fire once per distinct list, not on every re-render of the same products.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ids, listName]);
+    return (
+        <Grid $cols={cols}>
+            {isLoading
+                ? Array.from({ length: skeletons }, (_, i) => <CardSkeleton key={i} />)
+                : products.map((p, i) => <ProductCard key={p.id} product={p} preorder={preorders?.get(p.id)} index={i} />)}
+        </Grid>
+    );
+};
 
-export { ProductCard, ProductGrid };
+export { ProductGrid };

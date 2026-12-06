@@ -4,6 +4,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
 import { CartDrawer } from "../components/CartDrawer";
+import { ConsentBanner } from "../components/ConsentBanner";
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
 import { Skeleton } from "../ui/feedback";
@@ -80,6 +81,7 @@ const Layout = () => {
             </Suspense>
             <Footer />
             <CartDrawer />
+            <ConsentBanner />
         </Shell>
     );
 };

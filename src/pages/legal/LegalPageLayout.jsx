@@ -2,6 +2,7 @@ import styled from "styled-components";
 
 import { Container, Display, Small } from "../../ui/layout";
 import { Page } from "../../ui/motion";
+import { Seo } from "../../lib/seo";
 
 const Prose = styled.article`
     max-width: 70ch;
@@ -38,6 +39,7 @@ const Prose = styled.article`
 // Legal texts are Ukrainian-only by design (governed by Ukrainian law).
 const LegalPageLayout = ({ title, updatedAt, children }) => (
     <Page>
+        <Seo title={title} />
         <Container style={{ paddingTop: 48 }}>
             <Display as="h1" lang="uk" style={{ fontSize: "clamp(2.2rem, 4.6vw, 3.6rem)", maxWidth: "20ch" }}>
                 {title}
