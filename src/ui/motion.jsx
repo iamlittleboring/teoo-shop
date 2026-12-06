@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from "motion/react";
 
+import { LineMask, LineInner } from "./motion.styled";
 const EASE = [0.16, 1, 0.3, 1];
 
 // Fades content up as it enters the viewport; static under reduced motion.
@@ -24,16 +25,16 @@ const MaskLines = ({ lines, delay = 0, as = "span" }) => {
     const reduce = useReducedMotion();
     const Tag = motion[as];
     return lines.map((line, i) => (
-        <span key={line + i} style={{ display: "block", overflow: "hidden", paddingBottom: "0.08em" }}>
-            <Tag
-                style={{ display: "block" }}
+        <LineMask key={line + i}>
+            <LineInner
+                as={Tag}
                 initial={reduce ? false : { y: "105%" }}
                 animate={{ y: 0 }}
                 transition={{ duration: 1.1, delay: delay + i * 0.09, ease: EASE }}
             >
                 {line}
-            </Tag>
-        </span>
+            </LineInner>
+        </LineMask>
     ));
 };
 

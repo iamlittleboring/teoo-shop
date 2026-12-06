@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { TurnstileBox } from "./turnstile.styled";
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
 let scriptPromise;
@@ -44,7 +45,7 @@ const Widget = ({ action, onToken }) => {
         // Rendered once per mount; a new token comes from remounting (see refresh).
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-    return <div ref={ref} style={{ minHeight: 65 }} />;
+    return <TurnstileBox ref={ref} />;
 };
 
 // Cloudflare Turnstile for a form; `action` must match the backend route's requireTurnstile(action). Tokens are single-use, so call `refresh` after every submit.

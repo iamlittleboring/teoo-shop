@@ -1,55 +1,14 @@
 import { Tag, X } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import styled from "styled-components";
 
 import { CartLines } from "../../components/CartDrawer";
 import { useCart } from "../../lib/cart";
-import { Button } from "../../ui/Button";
 import { Price } from "../../ui/feedback";
 import { Input } from "../../ui/form";
-import { Small, Stack } from "../../ui/layout";
+import { Stack } from "../../ui/layout";
 
-const Summary = styled.aside`
-    display: grid;
-    gap: 20px;
-    padding: 24px;
-    background: ${({ theme }) => theme.color.elevated};
-    @media (min-width: 1024px) {
-        position: sticky;
-        top: calc(${({ theme }) => theme.layout.header} + 24px);
-    }
-    ul {
-        padding: 0 !important;
-    }
-`;
-
-const Line = styled.div`
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    font-size: ${({ $big }) => ($big ? "1.125rem" : "0.9375rem")};
-    font-weight: ${({ $big }) => ($big ? 600 : 400)};
-    color: ${({ theme, $muted }) => ($muted ? theme.color.muted : theme.color.text)};
-`;
-
-const PromoForm = styled.form`
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 8px;
-`;
-
-const PromoTag = styled.button`
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 10px;
-    border: 1px dashed ${({ theme }) => theme.color.lineStrong};
-    background: transparent;
-    font-size: 0.8125rem;
-    font-weight: 560;
-`;
+import { Summary, Line, PromoForm, PromoTag, SummaryTitle, PromoButton, PromoError, PromoCodes, TotalLine } from "./OrderSummary.styled";
 
 // Cart lines, promo codes and totals. With `cashOnDelivery` the carrier's fee
 // (NovaPay tariff: 1% + 10 UAH) is shown on top: the carrier collects it, not the site.
@@ -84,23 +43,23 @@ const OrderSummary = ({ cashOnDelivery }) => {
 
     return (
         <Summary aria-label={t("checkout.summary")}>
-            <h2 style={{ fontSize: "1.125rem", fontWeight: 600 }}>{t("checkout.summary")}</h2>
+            <SummaryTitle>{t("checkout.summary")}</SummaryTitle>
             <CartLines compact />
             <PromoForm onSubmit={submitPromo}>
                 <Input value={promo} onChange={(e) => setPromo(e.target.value)} placeholder={t("checkout.promo")} aria-label={t("checkout.promo")} />
-                <Button type="submit" $variant="outline" $size="s" style={{ minHeight: 52 }} disabled={!promo.trim() || isUpdating}>
+                <PromoButton type="submit" $variant="outline" $size="s" disabled={!promo.trim() || isUpdating}>
                     {t("checkout.promoApply")}
-                </Button>
+                </PromoButton>
             </PromoForm>
-            {promoError && <Small style={{ color: "inherit" }} role="alert">{promoError}</Small>}
+            {promoError && <PromoError role="alert">{promoError}</PromoError>}
             {codes.length > 0 && (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <PromoCodes>
                     {codes.map((p) => (
                         <PromoTag key={p.id} type="button" onClick={() => removePromotion(p.code).catch(() => {})} aria-label={t("checkout.promoRemove", { code: p.code })}>
                             <Tag size={14} /> {p.code} <X size={12} />
                         </PromoTag>
                     ))}
-                </div>
+                </PromoCodes>
             )}
             <Stack $gap={10}>
                 <Line>
@@ -125,10 +84,10 @@ const OrderSummary = ({ cashOnDelivery }) => {
                         <Price amount={fee} currency={currency} />
                     </Line>
                 )}
-                <Line $big style={{ paddingTop: 12, borderTop: "1px solid currentColor", borderColor: "inherit" }}>
+                <TotalLine $big>
                     <span>{fee > 0 ? t("checkout.totalOnDelivery") : t("checkout.total")}</span>
                     <Price amount={total + fee} currency={currency} />
-                </Line>
+                </TotalLine>
             </Stack>
         </Summary>
     );

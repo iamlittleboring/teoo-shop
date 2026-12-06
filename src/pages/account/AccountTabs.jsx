@@ -1,7 +1,6 @@
 import { SignOut } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import styled from "styled-components";
 
 import { NovaPoshtaPicker } from "../../components/NovaPoshtaPicker";
 import { useAuth } from "../../lib/auth";
@@ -14,42 +13,7 @@ import { EmptyState, ErrorState, Notice, Price, Skeleton } from "../../ui/feedba
 import { Checkbox, Field, Grid2, Input } from "../../ui/form";
 import { Muted, Small, Stack, Title } from "../../ui/layout";
 
-const OrderCard = styled.article`
-    display: grid;
-    gap: 16px;
-    padding: 24px 0;
-    border-top: 1px solid ${({ theme }) => theme.color.line};
-    header {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 8px 24px;
-    }
-    ul {
-        display: flex;
-        gap: 8px;
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        overflow-x: auto;
-    }
-    img,
-    span[data-ph] {
-        width: 64px;
-        aspect-ratio: 4 / 5;
-        object-fit: cover;
-        background: ${({ theme }) => theme.color.photo};
-        display: block;
-    }
-`;
-
-const Pill = styled.span`
-    display: inline-block;
-    padding: 3px 8px;
-    font-size: 0.75rem;
-    font-weight: 560;
-    border: 1px solid ${({ theme }) => theme.color.line};
-`;
+import { OrderCard, Pill, ParcelBox, TrackLink, Pills, MoreButton, ProfileForm, Narrow, Note, Actions, SkeletonNarrow, WrapActions } from "./AccountTabs.styled";
 
 const PAGE = 5;
 const ORDER_FIELDS = "id,display_id,fulfillment_status,payment_status,total,currency_code,created_at,items.id,items.title,items.product_title,items.thumbnail,items.variant_title,items.quantity,shipping_methods.data,fulfillments.labels.tracking_number,fulfillments.labels.tracking_url";
@@ -70,16 +34,6 @@ const trackingOf = (order) => {
                     : `https://novaposhta.ua/tracking/${encodeURIComponent(l.tracking_number)}`),
         }));
 };
-
-const ParcelBox = styled.div`
-    display: grid;
-    gap: 4px;
-    padding: 14px 16px;
-    border: 1px solid ${({ theme }) => theme.color.line};
-    strong {
-        font-weight: 560;
-    }
-`;
 
 // Nova Poshta sends "dd.mm.yyyy HH:MM:SS" or "dd-mm-yyyy HH:MM:SS" → "dd.mm.yyyy".
 const npDate = (value) => String(value || "").split(" ")[0].replaceAll("-", ".");
@@ -105,9 +59,9 @@ const Tracking = ({ order }) => {
                 )}
                 {live?.warehouse && <Small>{[live.city, live.warehouse].filter(Boolean).join(", ")}</Small>}
                 <Small>
-                    <a href={tr.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>
+                    <TrackLink href={tr.url} target="_blank" rel="noopener noreferrer">
                         {t("account.orders.track")}
-                    </a>
+                    </TrackLink>
                 </Small>
             </ParcelBox>
         );
@@ -143,13 +97,13 @@ const OrdersTab = () => {
                                 <Title>{t("account.orders.number", { id: o.display_id })}</Title>
                                 <Small>{formatDate(o.created_at, i18n.language)}</Small>
                             </div>
-                            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                            <Pills>
                                 <Pill>{t(`account.orders.fulfillment.${fulfillment}`, { defaultValue: fulfillment })}</Pill>
                                 <Pill>{t(`account.orders.payment.${payment}`, { defaultValue: payment })}</Pill>
                                 <strong>
                                     <Price amount={o.total} currency={o.currency_code} />
                                 </strong>
-                            </div>
+                            </Pills>
                         </header>
                         <ul aria-label={t("account.orders.items", { count: o.items?.length || 0 })}>
                             {o.items.map((i) => {
@@ -166,9 +120,9 @@ const OrdersTab = () => {
                 );
             })}
             {(data.count || 0) > orders.length && (
-                <Button $variant="outline" onClick={() => setPages((p) => p + 1)} disabled={isLoading} style={{ justifySelf: "start", marginTop: 16 }}>
+                <MoreButton $variant="outline" onClick={() => setPages((p) => p + 1)} disabled={isLoading}>
                     {t("account.orders.more")}
-                </Button>
+                </MoreButton>
             )}
         </Stack>
     );
@@ -180,7 +134,7 @@ const ProfileTab = () => {
     const [form, setForm] = useState({ first_name: customer.first_name || "", last_name: customer.last_name || "", phone: customer.phone || "" });
     const [state, run] = useSubmit();
     return (
-        <form onSubmit={(e) => (e.preventDefault(), run(() => updateProfile(form)))} style={{ maxWidth: 560 }}>
+        <ProfileForm onSubmit={(e) => (e.preventDefault(), run(() => updateProfile(form)))}>
             <Stack $gap={18}>
                 {state.ok && <Notice tone="success">{t("account.profile.saved")}</Notice>}
                 {state.error && <Notice tone="error">{t("account.profile.error")}</Notice>}
@@ -196,7 +150,7 @@ const ProfileTab = () => {
                     </Button>
                 </div>
             </Stack>
-        </form>
+        </ProfileForm>
     );
 };
 
@@ -224,16 +178,16 @@ const DeliveryTab = () => {
     };
 
     return (
-        <Stack $gap={20} style={{ maxWidth: 560 }}>
+        <Narrow $gap={20}>
             <div>
                 <Title>{t("account.favorite.title")}</Title>
-                <Muted style={{ marginTop: 6 }}>{t("account.favorite.text")}</Muted>
+                <Note>{t("account.favorite.text")}</Note>
             </div>
             {state.error && <Notice tone="error">{t("account.favorite.error")}</Notice>}
             {!editing ? (
                 <>
                     <Notice>{saved ? `${saved.cityName}, ${saved.warehouseDescription}` : t("account.favorite.none")}</Notice>
-                    <div style={{ display: "flex", gap: 12 }}>
+                    <Actions>
                         <Button $variant="outline" onClick={() => (setDraft(null), setEditing(true))}>
                             {saved ? t("account.favorite.change") : t("account.favorite.add")}
                         </Button>
@@ -242,24 +196,24 @@ const DeliveryTab = () => {
                                 {t("account.favorite.remove")}
                             </Button>
                         )}
-                    </div>
+                    </Actions>
                 </>
             ) : (
                 <form onSubmit={save}>
                     <Stack $gap={18}>
                         <NovaPoshtaPicker locationType="warehouse" onSelect={setDraft} />
-                        <div style={{ display: "flex", gap: 12 }}>
+                        <Actions>
                             <Button type="submit" disabled={!draft?.npWarehouseRef || state.busy}>
                                 {t("account.favorite.save")}
                             </Button>
                             <Button $variant="outline" onClick={() => setEditing(false)}>
                                 {t("account.favorite.cancel")}
                             </Button>
-                        </div>
+                        </Actions>
                     </Stack>
                 </form>
             )}
-        </Stack>
+        </Narrow>
     );
 };
 
@@ -272,21 +226,21 @@ const EmailsTab = () => {
     const [state, run] = useSubmit();
     const prefs = changed || data?.preferences;
     if (error) return <ErrorState message={t("account.emails.loadError")} onRetry={retry} />;
-    if (isLoading || !prefs) return <Skeleton $h="80px" style={{ maxWidth: 560 }} />;
+    if (isLoading || !prefs) return <SkeletonNarrow $h="80px" />;
     const change = (topic, value) =>
         run(async () => {
             const res = await sdk.client.fetch(PREFERENCES_URL, { method: "POST", body: { [topic]: value } });
             setChanged(res.preferences);
         });
     return (
-        <Stack $gap={18} style={{ maxWidth: 560 }}>
+        <Narrow $gap={18}>
             {state.ok && <Notice tone="success">{t("account.profile.saved")}</Notice>}
             {state.error && <Notice tone="error">{t("account.profile.error")}</Notice>}
             {["newsletter", "reminders"].map((topic) => (
                 <Checkbox key={topic} label={t(`account.emails.${topic}`)} checked={Boolean(prefs[topic])} disabled={state.busy} onChange={(e) => change(topic, e.target.checked)} />
             ))}
             <Small as="p">{t("account.emails.note")}</Small>
-        </Stack>
+        </Narrow>
     );
 };
 
@@ -297,7 +251,7 @@ const SecurityTab = () => {
     const [confirming, setConfirming] = useState(false);
     const [state, run] = useSubmit();
     return (
-        <Stack $gap={32} style={{ maxWidth: 560 }}>
+        <Narrow $gap={32}>
             <div>
                 <Button $variant="outline" onClick={() => logout().finally(reset)}>
                     <SignOut size={18} /> {t("account.logout")}
@@ -314,17 +268,17 @@ const SecurityTab = () => {
                         </Button>
                     </div>
                 ) : (
-                    <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                    <WrapActions>
                         <Button $variant="danger" disabled={state.busy} onClick={() => run(async () => (await deleteAccount(), reset()))}>
                             {t("account.delete.confirm")}
                         </Button>
                         <Button $variant="outline" onClick={() => setConfirming(false)}>
                             {t("account.delete.cancel")}
                         </Button>
-                    </div>
+                    </WrapActions>
                 )}
             </Stack>
-        </Stack>
+        </Narrow>
     );
 };
 

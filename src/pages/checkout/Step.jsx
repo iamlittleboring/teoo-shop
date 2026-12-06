@@ -1,53 +1,11 @@
 import { Check } from "@phosphor-icons/react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import { useTranslation } from "react-i18next";
-import styled from "styled-components";
 
 import { Button } from "../../ui/Button";
-import { Small } from "../../ui/layout";
 import { EASE } from "../../ui/motion";
 
-const StepBox = styled.section`
-    border-top: 1px solid ${({ theme, $active }) => ($active ? theme.color.text : theme.color.line)};
-    transition: border-color 0.4s;
-    &:last-child {
-        border-bottom: 1px solid ${({ theme }) => theme.color.line};
-    }
-`;
-
-const StepHead = styled.div`
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 22px 0;
-    h2 {
-        flex: 1;
-        font-size: 1.25rem;
-        font-weight: 600;
-        letter-spacing: -0.025em;
-        color: ${({ theme, $muted }) => ($muted ? theme.color.muted : theme.color.text)};
-    }
-`;
-
-const Num = styled.span`
-    width: 28px;
-    height: 28px;
-    display: grid;
-    place-items: center;
-    border-radius: 999px;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    border: 1px solid ${({ theme, $state }) => ($state === "todo" ? theme.color.line : theme.color.text)};
-    background: ${({ theme, $state }) => ($state === "done" ? theme.color.inverse : "transparent")};
-    color: ${({ theme, $state }) => ($state === "done" ? theme.color.inverseText : "inherit")};
-`;
-
-const StepBody = styled(motion.div)`
-    overflow: hidden;
-    > div {
-        padding: 4px 0 32px;
-    }
-`;
+import { StepBox, StepHead, Num, StepBody, Recap } from "./Step.styled";
 
 // One accordion step of the checkout: done steps show a summary and an edit button, only the active one is open.
 const Step = ({ index, current, title, summary, onEdit, children }) => {
@@ -64,7 +22,7 @@ const Step = ({ index, current, title, summary, onEdit, children }) => {
                     </Button>
                 )}
             </StepHead>
-            {state === "done" && summary && <Small as="div" style={{ display: "block", padding: "0 0 22px 42px" }}>{summary}</Small>}
+            {state === "done" && summary && <Recap as="div">{summary}</Recap>}
             <AnimatePresence initial={false}>
                 {state === "active" && (
                     <StepBody initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.5, ease: EASE }}>

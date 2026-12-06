@@ -1,7 +1,6 @@
 import { GoogleLogo } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import styled from "styled-components";
 
 import { useAuth } from "../../lib/auth";
 import { useTurnstile } from "../../lib/turnstile";
@@ -12,33 +11,7 @@ import { Notice } from "../../ui/feedback";
 import { Field, Grid2, Input, PasswordInput } from "../../ui/form";
 import { Muted, Stack } from "../../ui/layout";
 
-const Divider = styled.div`
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    gap: 12px;
-    align-items: center;
-    font-size: 0.8125rem;
-    color: ${({ theme }) => theme.color.muted};
-    &::before,
-    &::after {
-        content: "";
-        height: 1px;
-        background: ${({ theme }) => theme.color.line};
-    }
-`;
-
-const Switch = styled.p`
-    font-size: 0.9375rem;
-    color: ${({ theme }) => theme.color.muted};
-    button {
-        border: 0;
-        background: none;
-        padding: 0;
-        color: ${({ theme }) => theme.color.text};
-        text-decoration: underline;
-        text-underline-offset: 3px;
-    }
-`;
+import { Divider, Switch, SwitchButton } from "./AuthForms.styled";
 
 const authError = (t, err, mode) => {
     const msg = String(err?.message || "").toLowerCase();
@@ -87,9 +60,9 @@ const LoginForm = ({ onSwitch }) => {
                     </Button>
                 </Stack>
             </form>
-            <Button $variant="ghost" $size="s" onClick={() => onSwitch("reset")} style={{ justifySelf: "start" }}>
+            <SwitchButton $variant="ghost" $size="s" onClick={() => onSwitch("reset")}>
                 {t("account.forgot")}
-            </Button>
+            </SwitchButton>
             <Divider>{t("account.or")}</Divider>
             <GoogleButton />
             <Switch>
@@ -177,9 +150,9 @@ const ResetForm = ({ onSwitch }) => {
                 <Button type="submit" $block disabled={state.busy || !captcha.ready}>
                     {t("account.reset.submit")}
                 </Button>
-                <Button $variant="ghost" $size="s" onClick={() => onSwitch("login")} style={{ justifySelf: "start" }}>
+                <SwitchButton $variant="ghost" $size="s" onClick={() => onSwitch("login")}>
                     {t("account.reset.back")}
-                </Button>
+                </SwitchButton>
             </Stack>
         </form>
     );

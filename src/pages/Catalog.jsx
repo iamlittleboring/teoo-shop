@@ -3,7 +3,6 @@ import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router-dom";
-import styled from "styled-components";
 
 import { Drawer } from "../components/Drawer";
 import { ProductGrid } from "../components/ProductCard";
@@ -12,117 +11,12 @@ import { getCatalog, searchProducts } from "../lib/products";
 import { useAsync } from "../lib/useAsync";
 import { Button } from "../ui/Button";
 import { EmptyState, ErrorState, Notice } from "../ui/feedback";
-import { Checkbox, Field, Grid2, Input, Select } from "../ui/form";
+import { Checkbox, Field, Input, Select } from "../ui/form";
 import { Container, Display, Small, Stack } from "../ui/layout";
 import { MaskLines, Page } from "../ui/motion";
 import { Seo } from "../lib/seo";
 
-const Head = styled(Container)`
-    display: grid;
-    gap: 28px;
-    padding-top: 40px;
-    padding-bottom: 32px;
-`;
-
-const SearchForm = styled.form`
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    max-width: 720px;
-    border-bottom: 1px solid ${({ theme }) => theme.color.lineStrong};
-    input {
-        flex: 1;
-        min-width: 0;
-        height: 56px;
-        border: 0;
-        background: transparent;
-        font-size: 1.25rem;
-        letter-spacing: -0.02em;
-        &:focus {
-            outline: none;
-        }
-        &::placeholder {
-            color: ${({ theme }) => theme.color.muted};
-        }
-    }
-    &:focus-within {
-        border-color: ${({ theme }) => theme.color.text};
-    }
-`;
-
-const Toolbar = styled(Container)`
-    position: sticky;
-    top: ${({ theme }) => theme.layout.header};
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding-top: 12px;
-    padding-bottom: 12px;
-    margin-bottom: 32px;
-    background: ${({ theme }) => theme.color.bg};
-    border-bottom: 1px solid ${({ theme }) => theme.color.line};
-`;
-
-const Chips = styled.div`
-    flex: 1;
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    &::-webkit-scrollbar {
-        display: none;
-    }
-`;
-
-const Chip = styled.button`
-    position: relative;
-    flex: none;
-    height: 36px;
-    padding: 0 14px;
-    border: 1px solid ${({ theme }) => theme.color.line};
-    border-radius: 999px;
-    background: transparent;
-    font-size: 0.875rem;
-    color: ${({ theme, $active }) => ($active ? theme.color.inverseText : theme.color.text)};
-    isolation: isolate;
-    transition: color 0.3s;
-    span {
-        position: absolute;
-        inset: -1px;
-        z-index: -1;
-        border-radius: 999px;
-        background: ${({ theme }) => theme.color.inverse};
-    }
-`;
-
-const SortSelect = styled.div`
-    display: none;
-    width: 220px;
-    select {
-        min-height: 40px;
-    }
-    @media (min-width: 768px) {
-        display: block;
-    }
-`;
-
-const Active = styled.div`
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-    button {
-        display: inline-flex;
-        gap: 6px;
-        align-items: center;
-        height: 30px;
-        padding: 0 10px;
-        border: 1px solid ${({ theme }) => theme.color.line};
-        background: ${({ theme }) => theme.color.elevated};
-        font-size: 0.8125rem;
-    }
-`;
+import { Head, SearchForm, Toolbar, Chips, Chip, SortSelect, Active, FilterFoot, FilterBody, FilterLabel, PriceRange } from "./Catalog.styled";
 
 const SORTS = ["featured", "new", "priceAsc", "priceDesc", "name"];
 
@@ -338,7 +232,7 @@ const CatalogPage = () => {
                 onClose={() => setFiltersOpen(false)}
                 title={t("catalog.filters")}
                 footer={
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, padding: 24 }}>
+                    <FilterFoot>
                         <Button
                             $variant="outline"
                             onClick={() => update({ min: "", max: "", stock: "", collection: slug ? "" : "", sort: "" })}
@@ -346,10 +240,10 @@ const CatalogPage = () => {
                             {t("catalog.reset")}
                         </Button>
                         <Button onClick={() => setFiltersOpen(false)}>{t("catalog.apply")}</Button>
-                    </div>
+                    </FilterFoot>
                 }
             >
-                <Stack $gap={28} style={{ padding: 24 }}>
+                <FilterBody $gap={28}>
                     <Field label={t("catalog.sort")}>
                         {(p) => (
                             <Select {...p} value={filters.sort} onChange={(e) => update({ sort: e.target.value === "featured" ? "" : e.target.value })}>
@@ -376,8 +270,8 @@ const CatalogPage = () => {
                         </Field>
                     )}
                     <div>
-                        <p style={{ fontSize: "0.875rem", fontWeight: 520, marginBottom: 8 }}>{t("catalog.price")}</p>
-                        <Grid2 style={{ gridTemplateColumns: "1fr 1fr" }}>
+                        <FilterLabel>{t("catalog.price")}</FilterLabel>
+                        <PriceRange>
                             <Input
                                 type="number"
                                 min="0"
@@ -396,10 +290,10 @@ const CatalogPage = () => {
                                 value={filters.max}
                                 onChange={(e) => update({ max: e.target.value })}
                             />
-                        </Grid2>
+                        </PriceRange>
                     </div>
                     <Checkbox label={t("catalog.inStock")} checked={filters.stock} onChange={(e) => update({ stock: e.target.checked ? "1" : "" })} />
-                </Stack>
+                </FilterBody>
             </Drawer>
         </Page>
     );

@@ -2,17 +2,18 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { Button } from "../ui/Button";
-import { Container, Display, Muted, Stack } from "../ui/layout";
+import { Display, Muted } from "../ui/layout";
 import { MaskLines, Page } from "../ui/motion";
 import { Seo } from "../lib/seo";
 
+import { Shell, NotFoundContent } from "./NotFound.styled";
 const NotFoundPage = () => {
     const { t } = useTranslation();
     return (
         <Page>
             <Seo title={t("notFound.title")} noindex />
-            <Container style={{ paddingTop: 80 }}>
-                <Stack $gap={24} style={{ justifyItems: "start" }}>
+            <Shell>
+                <NotFoundContent $gap={24}>
                     <Display>
                         <MaskLines lines={["404", t("notFound.title")]} />
                     </Display>
@@ -20,8 +21,8 @@ const NotFoundPage = () => {
                     <Button as={Link} to="/">
                         {t("notFound.cta")}
                     </Button>
-                </Stack>
-            </Container>
+                </NotFoundContent>
+            </Shell>
         </Page>
     );
 };

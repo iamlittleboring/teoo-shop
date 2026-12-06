@@ -1,36 +1,14 @@
 import { Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import styled from "styled-components";
 
 import { CartDrawer } from "../components/CartDrawer";
 import { ConsentBanner } from "../components/ConsentBanner";
 import { Footer } from "../components/Footer";
 import { Header } from "../components/Header";
 import { Skeleton } from "../ui/feedback";
-import { Container } from "../ui/layout";
 
-const SkipLink = styled.a`
-    position: absolute;
-    left: 12px;
-    top: -60px;
-    z-index: 100;
-    padding: 10px 14px;
-    background: ${({ theme }) => theme.color.inverse};
-    color: ${({ theme }) => theme.color.inverseText};
-    &:focus {
-        top: 12px;
-    }
-`;
-
-const Shell = styled.div`
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    > main {
-        flex: 1;
-    }
-`;
+import { SkipLink, Shell, Fallback } from "./Layout.styled";
 
 // Email links and OAuth land on "/?reset-password=confirm", "/?verify-email=confirm"
 // or "/?google_return=1". Those flows live on /account, so forward the params there.
@@ -62,10 +40,10 @@ const ScrollToTop = () => {
 };
 
 const PageFallback = () => (
-    <Container style={{ padding: "48px 0", display: "grid", gap: 16 }}>
+    <Fallback>
         <Skeleton $w="40%" $h="48px" />
         <Skeleton $h="320px" />
-    </Container>
+    </Fallback>
 );
 
 const Layout = () => {

@@ -43,7 +43,7 @@ const variants = {
     `,
 };
 
-const Button = styled.button.attrs(({ type, as }) => ({ type: as ? undefined : type || "button" }))`
+export const Button = styled.button.attrs(({ type, as }) => ({ type: as ? undefined : type || "button" }))`
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -73,7 +73,7 @@ const Button = styled.button.attrs(({ type, as }) => ({ type: as ? undefined : t
     }
 `;
 
-const IconButton = styled.button.attrs({ type: "button" })`
+export const IconButton = styled.button.attrs({ type: "button" })`
     position: relative;
     display: inline-grid;
     place-items: center;
@@ -97,7 +97,7 @@ const IconButton = styled.button.attrs({ type: "button" })`
     }
 `;
 
-const TextLink = styled.a`
+export const TextLink = styled.a`
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -125,5 +125,3 @@ const TextLink = styled.a`
         transform: translateX(4px);
     }
 `;
-
-export { Button, IconButton, TextLink };

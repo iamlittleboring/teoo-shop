@@ -2,66 +2,19 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import styled from "styled-components";
 
 import { useAuth } from "../lib/auth";
 import { sdk } from "../lib/medusa";
 import { Seo } from "../lib/seo";
 import { Notice, Skeleton } from "../ui/feedback";
-import { Container, Display } from "../ui/layout";
 import { EASE, MaskLines, Page } from "../ui/motion";
 import { TABS } from "./account/AccountTabs";
 import { LoginForm, RegisterForm, ResetConfirmForm, ResetForm } from "./account/AuthForms";
 
+import { AuthWrap, Card, Tabs, Shell, FlowNotice, AccountTitle, ViewTitle } from "./Account.styled";
+
 // Query params of the email/Google links; removed from the URL once handled.
 const FLOW_KEYS = ["reset-password", "verify-email", "email", "token", "google_return", "code", "state"];
-
-const AuthWrap = styled(Container)`
-    display: grid;
-    gap: 40px;
-    padding-top: 48px;
-    @media (min-width: 1024px) {
-        grid-template-columns: 1fr 1fr;
-        gap: 96px;
-        align-items: start;
-    }
-`;
-
-const Card = styled(motion.div)`
-    display: grid;
-    gap: 20px;
-    max-width: 480px;
-    width: 100%;
-`;
-
-const Tabs = styled.div`
-    display: flex;
-    gap: 4px;
-    overflow-x: auto;
-    border-bottom: 1px solid ${({ theme }) => theme.color.line};
-    margin: 32px 0 40px;
-    scrollbar-width: none;
-    button {
-        position: relative;
-        flex: none;
-        padding: 14px 14px;
-        border: 0;
-        background: none;
-        font-weight: 520;
-        color: ${({ theme }) => theme.color.muted};
-        &[aria-selected="true"] {
-            color: ${({ theme }) => theme.color.text};
-        }
-    }
-    span[data-bar] {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: -1px;
-        height: 2px;
-        background: ${({ theme }) => theme.color.text};
-    }
-`;
 
 const AccountPage = () => {
     const { t } = useTranslation();
@@ -112,9 +65,9 @@ const AccountPage = () => {
         return (
             <Page>
                 <Seo title={t("account.title")} noindex />
-                <Container style={{ paddingTop: 48 }}>
+                <Shell>
                     <Skeleton $w="40%" $h="64px" />
-                </Container>
+                </Shell>
             </Page>
         );
     }
@@ -130,11 +83,11 @@ const AccountPage = () => {
         return (
             <Page>
                 <Seo title={t("account.title")} noindex />
-                <Container style={{ paddingTop: 48 }}>
-                    {flowStatus && <Notice tone={flowStatus.tone} style={{ marginBottom: 24 }}>{flowStatus.text}</Notice>}
-                    <Display as="h1" style={{ fontSize: "clamp(2.2rem, 5vw, 4rem)" }}>
+                <Shell>
+                    {flowStatus && <FlowNotice tone={flowStatus.tone}>{flowStatus.text}</FlowNotice>}
+                    <AccountTitle as="h1">
                         <MaskLines lines={[t("account.hello", { name: customer.first_name || customer.email })]} />
-                    </Display>
+                    </AccountTitle>
                     <Tabs role="tablist">
                         {Object.keys(TABS).map((key) => (
                             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => openTab(key)}>
@@ -148,7 +101,7 @@ const AccountPage = () => {
                             <Tab />
                         </motion.div>
                     </AnimatePresence>
-                </Container>
+                </Shell>
             </Page>
         );
     }
@@ -164,9 +117,9 @@ const AccountPage = () => {
         <Page>
             <Seo title={t("account.title")} noindex />
             <AuthWrap>
-                <Display key={view} style={{ fontSize: "clamp(2.6rem, 6vw, 5rem)" }}>
+                <ViewTitle key={view}>
                     <MaskLines lines={[titles[view]]} />
-                </Display>
+                </ViewTitle>
                 <AnimatePresence mode="wait">
                     <Card key={view} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.45, ease: EASE }}>
                         {flowStatus && <Notice tone={flowStatus.tone}>{flowStatus.text}</Notice>}

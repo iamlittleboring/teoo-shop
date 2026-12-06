@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import styled from "styled-components";
 
 import { NovaPoshtaPicker } from "../components/NovaPoshtaPicker";
 import { trackItems } from "../lib/analytics";
@@ -12,10 +11,12 @@ import { Seo } from "../lib/seo";
 import { Button } from "../ui/Button";
 import { EmptyState, Notice, PreorderNotice, Price, Skeleton } from "../ui/feedback";
 import { Checkbox, Choice, Field, Grid2, Input } from "../ui/form";
-import { Container, Display, Small, Stack } from "../ui/layout";
+import { Container, Small, Stack } from "../ui/layout";
 import { Page } from "../ui/motion";
 import { OrderSummary } from "./checkout/OrderSummary";
 import { Step } from "./checkout/Step";
+
+import { Layout, Recap, Shell, CheckoutTitle, SpacedNotice, StepActions, StepActionsSpaced, TermsLink, WrapActions } from "./Checkout.styled";
 
 const MONO_PROVIDER = "pp_plata-by-mono_default";
 const COD_PROVIDER = "pp_cash-on-delivery_default";
@@ -27,35 +28,6 @@ const carrierOf = (option) => {
     const code = option?.type?.code || "";
     return code.startsWith("np-") ? "novaPoshta" : code.startsWith("ukrposhta-") ? "ukrposhta" : "standard";
 };
-
-const Layout = styled(Container)`
-    display: grid;
-    gap: 40px;
-    padding-top: 32px;
-    @media (min-width: 1024px) {
-        grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-        gap: 72px;
-        align-items: start;
-    }
-`;
-
-const Recap = styled.dl`
-    display: grid;
-    gap: 16px;
-    margin: 0;
-    div {
-        display: grid;
-        grid-template-columns: 120px 1fr;
-        gap: 12px;
-    }
-    dt {
-        color: ${({ theme }) => theme.color.muted};
-        font-size: 0.875rem;
-    }
-    dd {
-        margin: 0;
-    }
-`;
 
 const CheckoutPage = () => {
     const { t } = useTranslation();
@@ -272,18 +244,18 @@ const CheckoutPage = () => {
     return (
         <Page>
             <Seo title={t("checkout.title")} noindex />
-            <Container style={{ paddingTop: 40 }}>
-                <Display as="h1" style={{ fontSize: "clamp(2.4rem, 5vw, 4rem)" }}>
+            <Shell>
+                <CheckoutTitle as="h1">
                     {t("checkout.title")}
-                </Display>
-            </Container>
+                </CheckoutTitle>
+            </Shell>
             <Layout>
                 <div>
-                    {monoReturn && busy && <Notice style={{ marginBottom: 20 }}>{t("checkout.paymentReturn")}</Notice>}
+                    {monoReturn && busy && <SpacedNotice>{t("checkout.paymentReturn")}</SpacedNotice>}
                     {error && (
-                        <Notice tone="error" style={{ marginBottom: 20 }}>
+                        <SpacedNotice tone="error">
                             {error}
-                        </Notice>
+                        </SpacedNotice>
                     )}
 
                     <Step index={0} current={step} title={t("checkout.steps.contact")} onEdit={() => goTo(0)} summary={`${contact.first_name} ${contact.last_name}, ${contact.email}${contact.phone ? `, ${contact.phone}` : ""}`}>
@@ -367,14 +339,14 @@ const CheckoutPage = () => {
                                         </Stack>
                                     ))
                                 )}
-                                <div style={{ display: "flex", gap: 12 }}>
+                                <StepActions>
                                     <Button type="submit" disabled={busy || !shippingReady}>
                                         {t("checkout.continue")}
                                     </Button>
                                     <Button $variant="outline" onClick={() => goTo(0)}>
                                         {t("checkout.back")}
                                     </Button>
-                                </div>
+                                </StepActions>
                             </Stack>
                         </form>
                     </Step>
@@ -405,14 +377,14 @@ const CheckoutPage = () => {
                                         />
                                     ))
                                 )}
-                                <div style={{ display: "flex", gap: 12, marginTop: 12 }}>
+                                <StepActionsSpaced>
                                     <Button type="submit" disabled={!providerId}>
                                         {t("checkout.continue")}
                                     </Button>
                                     <Button $variant="outline" onClick={() => goTo(1)}>
                                         {t("checkout.back")}
                                     </Button>
-                                </div>
+                                </StepActionsSpaced>
                             </Stack>
                         </form>
                     </Step>
@@ -453,16 +425,16 @@ const CheckoutPage = () => {
                             ))}
                             {preordersError && <Notice tone="error">{t("commerce.availabilityError")}</Notice>}
                             <Small as="p">
-                                {t("checkout.terms")} <Link to="/terms" style={{ textDecoration: "underline" }}>{t("footer.terms")}</Link>
+                                {t("checkout.terms")} <TermsLink to="/terms">{t("footer.terms")}</TermsLink>
                             </Small>
-                            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                            <WrapActions>
                                 <Button onClick={placeOrder} disabled={busy || preordersLoading || preordersError}>
                                     {busy ? t("checkout.placing") : providerId === MONO_PROVIDER ? t("checkout.payAndPlace") : t("checkout.placeOrder")}
                                 </Button>
                                 <Button $variant="outline" onClick={() => goTo(2)} disabled={busy}>
                                     {t("checkout.back")}
                                 </Button>
-                            </div>
+                            </WrapActions>
                         </Stack>
                     </Step>
                 </div>

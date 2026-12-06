@@ -1,81 +1,11 @@
 import { InstagramLogo } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import styled from "styled-components";
 
 import { openConsent } from "../lib/analytics";
 import { Container } from "../ui/layout";
 
-const Wrap = styled.footer`
-    margin-top: 96px;
-    border-top: 1px solid ${({ theme }) => theme.color.line};
-`;
-
-const Top = styled(Container)`
-    display: grid;
-    gap: 40px;
-    padding-top: 56px;
-    padding-bottom: 40px;
-    @media (min-width: 768px) {
-        grid-template-columns: 2fr 1fr 1fr;
-    }
-    p {
-        color: ${({ theme }) => theme.color.muted};
-        max-width: 32ch;
-        margin-top: 12px;
-    }
-    h3 {
-        font-size: 0.875rem;
-        font-weight: 560;
-        margin-bottom: 14px;
-    }
-    ul {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        gap: 10px;
-    }
-    li a,
-    li button {
-        padding: 0;
-        border: 0;
-        background: none;
-        font: inherit;
-        cursor: pointer;
-        color: ${({ theme }) => theme.color.muted};
-        transition: color 0.3s;
-        &:hover {
-            color: ${({ theme }) => theme.color.text};
-        }
-    }
-`;
-
-const Mark = styled.div`
-    font-size: clamp(5rem, 20vw, 16rem);
-    font-weight: 700;
-    letter-spacing: -0.08em;
-    line-height: 0.75;
-    color: ${({ theme }) => theme.color.surface};
-    user-select: none;
-    overflow: hidden;
-    padding-top: 0.05em;
-`;
-
-const Bottom = styled(Container)`
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: 20px;
-    padding-bottom: 24px;
-    font-size: 0.8125rem;
-    color: ${({ theme }) => theme.color.muted};
-    a {
-        display: inline-flex;
-        gap: 8px;
-        align-items: center;
-    }
-`;
+import { Wrap, Top, Mark, Bottom, Wordmark } from "./Footer.styled";
 
 const Footer = () => {
     const { t } = useTranslation();
@@ -83,7 +13,7 @@ const Footer = () => {
         <Wrap>
             <Top>
                 <div>
-                    <strong style={{ fontSize: "1.5rem", letterSpacing: "-0.07em" }}>teoo</strong>
+                    <Wordmark>teoo</Wordmark>
                     <p>{t("footer.about")}</p>
                 </div>
                 <div>

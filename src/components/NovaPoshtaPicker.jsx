@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import styled from "styled-components";
 
 import { sdk } from "../lib/medusa";
 import { useAsync } from "../lib/useAsync";
@@ -9,42 +8,7 @@ import { Notice } from "../ui/feedback";
 import { Field, Grid2, Hint, Input, Select, Textarea } from "../ui/form";
 import { Stack } from "../ui/layout";
 
-const Combo = styled.div`
-    position: relative;
-`;
-
-const Options = styled.ul`
-    position: absolute;
-    z-index: 5;
-    left: 0;
-    right: 0;
-    top: calc(100% + 4px);
-    max-height: 260px;
-    overflow-y: auto;
-    margin: 0;
-    padding: 4px 0;
-    list-style: none;
-    background: ${({ theme }) => theme.color.elevated};
-    border: 1px solid ${({ theme }) => theme.color.lineStrong};
-    box-shadow: ${({ theme }) => theme.shadow};
-    li > button {
-        width: 100%;
-        text-align: left;
-        padding: 10px 16px;
-        border: 0;
-        background: transparent;
-        &:hover,
-        &:focus-visible {
-            background: ${({ theme }) => theme.color.surface};
-            outline: none;
-        }
-    }
-    li[data-info] {
-        padding: 10px 16px;
-        color: ${({ theme }) => theme.color.muted};
-        font-size: 0.875rem;
-    }
-`;
+import { Combo, Options } from "./NovaPoshtaPicker.styled";
 
 // Identical lookups share one promise; a failure is retried once, then evicted so a later call can try again.
 const npCache = new Map();
