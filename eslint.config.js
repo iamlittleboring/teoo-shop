@@ -24,12 +24,12 @@ export default defineConfig([
         rules: { "react-refresh/only-export-components": "off" },
     },
     {
-        // Build config runs in Node; Pages Functions run on Workers.
+        // Build config runs in Node; worker/ runs on Cloudflare Workers.
         files: ["vite.config.js", "scripts/**"],
         languageOptions: { globals: globals.node },
     },
     {
-        files: ["functions/**"],
+        files: ["worker/**"],
         languageOptions: { globals: globals.serviceworker },
     },
 ]);

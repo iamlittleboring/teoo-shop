@@ -1,0 +1,18 @@
+{
+    "name": "teoo-shop",
+    "main": "worker/index.js",
+    "compatibility_date": "2026-11-01",
+    "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        // Only product URLs go through the worker (link previews for social crawlers).
+        "run_worker_first": ["/product/*", "/en/product/*", "/pl/product/*"]
+    },
+    // Public values (the same ones are built into the site's JS).
+    "vars": {
+        "VITE_SITE_URL": "https://16x16.xyz",
+        "VITE_MEDUSA_BACKEND_URL": "https://api.16x16.xyz",
+        "VITE_MEDUSA_PUBLISHABLE_KEY": "pk_813b913027601c055c9984d0372f65788b93e5e78fe057dcd26b7c4b0bb295be"
+    }
+}

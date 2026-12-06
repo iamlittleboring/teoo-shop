@@ -1,5 +1,0 @@
-{
-  "version": 1,
-  "include": ["/product/*", "/en/product/*", "/pl/product/*"],
-  "exclude": []
-}

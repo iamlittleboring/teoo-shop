@@ -1,5 +1,5 @@
 // Link previews for social crawlers (Telegram, Viber, Facebook, ...), which don't run JS.
-// public/_routes.json runs this only on product URLs; people and Googlebot get the SPA via next().
+// wrangler.jsonc runs this only on product URLs; people and Googlebot get the SPA from env.ASSETS.
 const LOCALES = { uk: ["uk-UA", "uk_UA"], en: ["en-GB", "en_GB"], pl: ["pl-PL", "pl_PL"] };
 const BOTS = /facebookexternalhit|Facebot|Twitterbot|TelegramBot|WhatsApp|Viber|Slackbot|Discordbot|LinkedInBot|Pinterest|vkShare|SkypeUriPreview|redditbot|Embedly/i;
 const PRODUCT_PATH = /^\/(?:(en|pl)\/)?product\/([^/]+)\/?$/;
@@ -7,13 +7,13 @@ const PRODUCT_PATH = /^\/(?:(en|pl)\/)?product\/([^/]+)\/?$/;
 const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const fetchProduct = async (env, slug, locale) => {
-    const backend = (env.VITE_MEDUSA_BACKEND_URL || "").replace(/\/$/, "");
+    const backend = env.VITE_MEDUSA_BACKEND_URL;
     const fields = "fields=title,subtitle,description,handle,thumbnail,*images";
     const url = slug.startsWith("prod_")
         ? `${backend}/store/products/${encodeURIComponent(slug)}?${fields}`
         : `${backend}/store/products?handle=${encodeURIComponent(slug)}&limit=1&${fields}`;
     const res = await fetch(url, {
-        headers: { "x-publishable-api-key": env.VITE_MEDUSA_PUBLISHABLE_KEY || "", "x-medusa-locale": locale },
+        headers: { "x-publishable-api-key": env.VITE_MEDUSA_PUBLISHABLE_KEY, "x-medusa-locale": locale },
         signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return null;
@@ -39,23 +39,23 @@ ${image ? `<meta property="og:image" content="${e(image)}"><meta name="twitter:i
 const html = (body, status, cache) =>
     new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache } });
 
-export const onRequest = async ({ request, env, next }) => {
+const fetchHandler = async (request, env) => {
     const url = new URL(request.url);
     const match = PRODUCT_PATH.exec(url.pathname);
-    if (!match || !BOTS.test(request.headers.get("user-agent") || "")) return next();
+    if (!match || !BOTS.test(request.headers.get("user-agent") || "")) return env.ASSETS.fetch(request);
 
     const lang = match[1] || "uk";
     let product = null;
     let slug = "";
     try {
         slug = decodeURIComponent(match[2]).slice(0, 200);
-        if (env.VITE_MEDUSA_BACKEND_URL) product = await fetchProduct(env, slug, LOCALES[lang][0]);
+        product = await fetchProduct(env, slug, LOCALES[lang][0]);
     } catch {
         // bad escape, backend down or slow: answer 404 below rather than hang the crawler
     }
     if (!product) return html("<!doctype html><title>Not found — teoo</title>", 404, "public, max-age=60");
 
-    const site = (env.VITE_SITE_URL || url.origin).replace(/\/$/, "");
+    const site = env.VITE_SITE_URL;
     const prefix = lang === "uk" ? "" : `/${lang}`;
     const image = product.images?.[0]?.url || product.thumbnail || "";
     const description = (product.subtitle || product.description || "").replace(/\s+/g, " ").trim().slice(0, 160);
@@ -66,4 +66,5 @@ export const onRequest = async ({ request, env, next }) => {
     );
 };
 
+export default { fetch: fetchHandler };
 export { escapeHtml, renderPage };

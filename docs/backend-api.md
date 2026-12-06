@@ -97,7 +97,7 @@ What the frontend expects from the backend:
 ## Other services (not Medusa)
 
 - **Sentry** (`@sentry/react`): error monitoring, enabled only when `VITE_SENTRY_DSN` is set.
-- **Hosting:** Cloudflare Pages. With no `404.html` in `dist`, Pages serves `index.html` for every path (SPA). Headers live in `public/_headers`; `functions/_middleware.js` answers social crawlers on product URLs (limited by `public/_routes.json`).
+- **Hosting:** Cloudflare Workers with static assets (`wrangler.jsonc`), SPA fallback for unknown paths. Headers live in `public/_headers`; `worker/index.js` answers social crawlers on product URLs.
 
 ## Notes for a rewrite
 
