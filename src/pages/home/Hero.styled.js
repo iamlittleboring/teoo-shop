@@ -320,7 +320,7 @@ export const Arrow = styled.button.attrs({ type: "button" })`
     }
 `;
 
-export const DigitRoll = styled.motion.span`
+export const DigitRoll = styled(motion.span)`
     display: block;
 `;
 

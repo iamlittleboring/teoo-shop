@@ -194,7 +194,7 @@ export const PriceLine = styled.div`
     font-size: 1.25rem;
 `;
 
-export const AddLabel = styled.motion.span`
+export const AddLabel = styled(motion.span)`
     display: inline-flex;
     gap: 8px;
     align-items: center;
