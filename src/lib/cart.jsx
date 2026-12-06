@@ -177,7 +177,7 @@ const CartProvider = ({ children }) => {
     const clear = useCallback(
         () =>
             mutate(async (c) => {
-                await Promise.all(c.items.map((i) => sdk.store.cart.deleteLineItem(c.id, i.id)));
+                await Promise.all((c.items || []).map((i) => sdk.store.cart.deleteLineItem(c.id, i.id)));
                 return sdk.store.cart.retrieve(c.id);
             }),
         [mutate]

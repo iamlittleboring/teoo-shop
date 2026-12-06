@@ -161,7 +161,7 @@ const trackPurchase = (order) => {
     const sent = (read(PURCHASES_KEY) || "").split(",");
     if (!loaded || sent.includes(order.id)) return;
     write(PURCHASES_KEY, [...sent.slice(-19), order.id].filter(Boolean).join(","));
-    trackItems("purchase", order.items, {
+    trackItems("purchase", order.items || [], {
         currency: order.currency_code,
         transaction_id: order.display_id ? String(order.display_id) : order.id,
         value: Number(order.total) || 0,

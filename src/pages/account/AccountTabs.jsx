@@ -106,7 +106,7 @@ const OrdersTab = () => {
                             </Pills>
                         </header>
                         <ul aria-label={t("account.orders.items", { count: o.items?.length || 0 })}>
-                            {o.items.map((i) => {
+                            {(o.items || []).map((i) => {
                                 const name = i.product_title;
                                 return (
                                     <li key={i.id} title={`${name} ${i.variant_title} × ${i.quantity}`}>
