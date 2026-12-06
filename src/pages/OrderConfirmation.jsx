@@ -1,15 +1,18 @@
 import { Check } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 import styled from "styled-components";
 
+import { trackPurchase } from "../lib/analytics";
 import { useAuth } from "../lib/auth";
 import { readAmount } from "../lib/format";
 import { Button } from "../ui/Button";
 import { Price } from "../ui/feedback";
 import { Container, Display, Muted, Small, Stack } from "../ui/layout";
 import { MaskLines, Page, Reveal } from "../ui/motion";
+import { Seo } from "../lib/seo";
 
 const Wrap = styled(Container)`
     display: grid;
@@ -55,9 +58,11 @@ const OrderConfirmationPage = () => {
     const reduce = useReducedMotion();
     const { isAuthenticated } = useAuth();
     const order = useLocation().state?.order;
+    useEffect(() => trackPurchase(order), [order]);
 
     return (
         <Page>
+            <Seo title={t("confirmation.title")} noindex />
             <Wrap>
                 <Stack $gap={24}>
                     <Mark initial={reduce ? false : { scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.1 }}>

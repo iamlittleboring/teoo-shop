@@ -176,10 +176,14 @@ const Header = () => {
         if (next !== scrolled) setScrolled(next);
     });
 
-    useEffect(() => {
+    // Close the menu and search on navigation (state adjusted during render, not in an effect).
+    const route = location.pathname + location.search;
+    const [lastRoute, setLastRoute] = useState(route);
+    if (lastRoute !== route) {
+        setLastRoute(route);
         setMenuOpen(false);
         setSearchOpen(false);
-    }, [location.pathname, location.search]);
+    }
 
     useEffect(() => {
         if (searchOpen) inputRef.current?.focus();

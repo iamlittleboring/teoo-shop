@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
+import { openConsent } from "../lib/analytics";
 import { Container } from "../ui/layout";
 
 const Wrap = styled.footer`
@@ -35,7 +36,13 @@ const Top = styled(Container)`
         display: grid;
         gap: 10px;
     }
-    li a {
+    li a,
+    li button {
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        cursor: pointer;
         color: ${({ theme }) => theme.color.muted};
         transition: color 0.3s;
         &:hover {
@@ -104,6 +111,11 @@ const Footer = () => {
                         </li>
                         <li>
                             <Link to="/privacy">{t("footer.privacy")}</Link>
+                        </li>
+                        <li>
+                            <button type="button" onClick={openConsent}>
+                                {t("footer.cookies")}
+                            </button>
                         </li>
                     </ul>
                 </div>

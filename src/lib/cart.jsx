@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
+import { attributionMetadata, trackItems } from "./analytics";
 import { useAuth } from "./auth";
 import { readAmount } from "./format";
 import { resolveRegionId, sdk } from "./medusa";
@@ -36,6 +37,7 @@ const mapItem = (item) => {
         id: item.id,
         variantId: item.variant_id || item.variant?.id || null,
         productId: item.product_id || item.variant?.product_id || null,
+        productHandle: item.product_handle || null,
         image: item.thumbnail || "",
         name: item.product_title || item.title || "",
         options,
@@ -132,30 +134,51 @@ const CartProvider = ({ children }) => {
     const preorderState = usePreorders(items.map((i) => i.variantId));
 
     const addItem = useCallback(
-        ({ variantId, quantity = 1, options = [] }) => {
+        async ({ variantId, quantity = 1, options = [] }) => {
             const existing = items.find((i) => i.variantId === variantId);
-            if (existing) {
-                return mutate((c) => sdk.store.cart.updateLineItem(c.id, existing.id, { quantity: existing.quantity + quantity }));
-            }
-            return mutate((c) =>
-                sdk.store.cart.createLineItem(c.id, {
-                    variant_id: variantId,
-                    quantity,
-                    metadata: options.length ? { options } : {},
-                })
-            );
+            const next = existing
+                ? await mutate((c) => sdk.store.cart.updateLineItem(c.id, existing.id, { quantity: existing.quantity + quantity }))
+                : await mutate((c) =>
+                      sdk.store.cart.createLineItem(c.id, {
+                          variant_id: variantId,
+                          quantity,
+                          metadata: options.length ? { options } : {},
+                      })
+                  );
+            const line = next?.items?.find((i) => i.variant_id === variantId);
+            if (line) trackItems("add_to_cart", [{ ...mapItem(line), quantity }], { currency: next.currency_code });
+            return next;
         },
         [items, mutate]
     );
 
-    const removeItem = useCallback((lineId) => mutate((c) => sdk.store.cart.deleteLineItem(c.id, lineId)), [mutate]);
+    // GA gets the quantity delta of a line change.
+    const trackDelta = useCallback(
+        (lineId, quantity) => {
+            const line = items.find((i) => i.id === lineId);
+            const delta = line ? quantity - line.quantity : 0;
+            if (delta) trackItems(delta > 0 ? "add_to_cart" : "remove_from_cart", [{ ...line, quantity: Math.abs(delta) }], { currency: cart?.currency_code });
+        },
+        [items, cart?.currency_code]
+    );
+
+    const removeItem = useCallback(
+        async (lineId) => {
+            const next = await mutate((c) => sdk.store.cart.deleteLineItem(c.id, lineId));
+            trackDelta(lineId, 0);
+            return next;
+        },
+        [mutate, trackDelta]
+    );
 
     const setQuantity = useCallback(
-        (lineId, quantity) =>
-            quantity <= 0
-                ? removeItem(lineId)
-                : mutate((c) => sdk.store.cart.updateLineItem(c.id, lineId, { quantity })),
-        [mutate, removeItem]
+        async (lineId, quantity) => {
+            if (quantity <= 0) return removeItem(lineId);
+            const next = await mutate((c) => sdk.store.cart.updateLineItem(c.id, lineId, { quantity }));
+            trackDelta(lineId, quantity);
+            return next;
+        },
+        [mutate, removeItem, trackDelta]
     );
 
     const clear = useCallback(
@@ -172,6 +195,8 @@ const CartProvider = ({ children }) => {
             mutate((c) =>
                 sdk.store.cart.update(c.id, {
                     email,
+                    // First-touch UTMs/referrer so orders in Medusa show where the buyer came from.
+                    ...(attributionMetadata() && { metadata: { ...c.metadata, ...attributionMetadata() } }),
                     shipping_address: shippingAddress,
                     billing_address: billingAddress || shippingAddress,
                 })

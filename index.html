@@ -5,19 +5,19 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <title>teoo</title>
+    <!-- Defaults for crawlers that don't run JS; the app replaces them per page (src/lib/seo.jsx). -->
+    <title data-static-seo>teoo — одяг на кожен день</title>
+    <meta data-static-seo name="description" content="teoo — інтернет-магазин одягу на кожен день. Доставка Новою Поштою та Укрпоштою по всій Україні." />
+    <meta data-static-seo property="og:site_name" content="teoo" />
+    <meta data-static-seo property="og:type" content="website" />
+    <meta data-static-seo property="og:title" content="teoo — одяг на кожен день" />
+    <meta data-static-seo property="og:description" content="Інтернет-магазин одягу на кожен день." />
     <style>
       html[data-theme="light"] { background: #f1f1ef; }
       html[data-theme="dark"] { background: #0f0f11; }
     </style>
-    <script>
-      // Apply the stored theme before first paint to avoid a flash.
-      try {
-        var m = localStorage.getItem("teoo-theme") || "system";
-        var d = m === "dark" || (m === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-        document.documentElement.dataset.theme = d ? "dark" : "light";
-      } catch (e) {}
-    </script>
+    <!-- Applies the stored theme before first paint; external so the CSP needs no inline scripts. -->
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

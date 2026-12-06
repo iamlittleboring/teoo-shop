@@ -1,6 +1,6 @@
 import { MagnifyingGlass, SlidersHorizontal, X } from "@phosphor-icons/react";
 import { motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
@@ -15,6 +15,7 @@ import { EmptyState, ErrorState, Notice } from "../ui/feedback";
 import { Checkbox, Field, Grid2, Input, Select } from "../ui/form";
 import { Container, Display, Small, Stack } from "../ui/layout";
 import { MaskLines, Page } from "../ui/motion";
+import { Seo } from "../lib/seo";
 
 const Head = styled(Container)`
     display: grid;
@@ -168,8 +169,13 @@ const CatalogPage = () => {
         sort: SORTS.includes(params.get("sort")) ? params.get("sort") : "featured",
     };
 
+    // The search box follows the URL query when it changes (e.g. back/forward).
     const [draftQuery, setDraftQuery] = useState(q);
-    useEffect(() => setDraftQuery(q), [q]);
+    const [lastQ, setLastQ] = useState(q);
+    if (lastQ !== q) {
+        setLastQ(q);
+        setDraftQuery(q);
+    }
 
     const catalog = useAsync(getCatalog, []);
     // Meilisearch first; on any failure fall back to filtering the full catalog locally.
@@ -211,6 +217,7 @@ const CatalogPage = () => {
     if (catalog.error) {
         return (
             <Page>
+                <Seo title={t("catalog.title")} />
                 <Container>
                     <ErrorState message={t("errors.loadProducts")} onRetry={catalog.retry} />
                 </Container>
@@ -221,6 +228,7 @@ const CatalogPage = () => {
     if (slug && !catalog.isLoading && !collectionName) {
         return (
             <Page>
+                <Seo title={t("catalog.collectionNotFound")} noindex />
                 <Container>
                     <EmptyState title={t("catalog.collectionNotFound")} />
                 </Container>
@@ -230,6 +238,7 @@ const CatalogPage = () => {
 
     return (
         <Page>
+            {!isLoading && <Seo title={title || t("catalog.title")} noindex={Boolean(q)} />}
             <Head>
                 <Display key={title}>
                     <MaskLines lines={[title || " "]} />
@@ -319,7 +328,7 @@ const CatalogPage = () => {
                             }
                         />
                     ) : (
-                        <ProductGrid products={products} preorders={byProduct} isLoading={isLoading} />
+                        <ProductGrid products={products} preorders={byProduct} isLoading={isLoading} listName={title || t("catalog.title")} />
                     )}
                 </Stack>
             </Container>

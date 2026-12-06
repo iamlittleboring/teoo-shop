@@ -23,4 +23,9 @@ export default defineConfig([
         files: ["src/ui/**", "src/theme/**", "src/lib/**", "src/i18n/**", "src/app/router.jsx"],
         rules: { "react-refresh/only-export-components": "off" },
     },
+    {
+        // Run in Node: Vercel functions and build config.
+        files: ["api/**", "vite.config.js"],
+        languageOptions: { globals: globals.node },
+    },
 ]);

@@ -107,7 +107,7 @@ const CartLines = ({ compact = false }) => {
             <AnimatePresence initial={false}>
                 {items.map((item) => (
                     <Item key={item.id} layout exit={{ opacity: 0, x: 40 }} transition={{ duration: 0.35 }}>
-                        <Thumb to={item.productId ? `/product/${item.productId}` : "/shop"} onClick={close} tabIndex={-1}>
+                        <Thumb to={item.productHandle || item.productId ? `/product/${item.productHandle || item.productId}` : "/shop"} onClick={close} tabIndex={-1}>
                             {item.image && <img src={item.image} alt="" />}
                         </Thumb>
                         <Meta>

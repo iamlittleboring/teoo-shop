@@ -249,4 +249,4 @@ const Choice = ({ checked, onChange, name, value, title, detail, aside, children
     </ChoiceBox>
 );
 
-export { Checkbox, Choice, ErrorText, Field, Grid2, Hint, Input, Label, PasswordInput, Select, Textarea };
+export { Checkbox, Choice, Field, Grid2, Hint, Input, Label, PasswordInput, Select, Textarea };
