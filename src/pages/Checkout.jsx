@@ -33,7 +33,7 @@ const carrierOf = (option) => {
 const CheckoutPage = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const [params] = useSearchParams();
+    const [params, setParams] = useSearchParams();
     const { customer, isAuthenticated, isLoading: authLoading, updateProfile } = useAuth();
     const favorite = customer?.metadata?.favoriteWarehouse || null;
     const { cart, items, currency, isLoading, updateCheckoutInfo, setShippingMethod, initiatePayment, complete, preordersLoading, preordersError } = useCart();
@@ -79,7 +79,7 @@ const CheckoutPage = () => {
                 setShippingOptions(options);
                 const fav = favorite ? options.find((o) => o.type?.code === "np-warehouse")?.id : null;
                 const saved = cart.shipping_methods?.[0]?.shipping_option_id;
-                setOptionId(options.find((o) => o.id === saved)?.id || fav || options[0]?.id || "");
+                setOptionId((current) => [current, saved].find((id) => options.some((o) => o.id === id)) || fav || options[0]?.id || "");
             })
             .catch(() => !cancelled && setError(t("checkout.errors.shipping")));
         return () => {
@@ -103,8 +103,16 @@ const CheckoutPage = () => {
         };
     }, [step, cart?.region_id, providers, t]);
 
+    // Asking for delivery again mounts empty courier fields, so what was typed there no longer counts.
+    // A chosen branch stays: the picker is given it back (see pickedBranch).
+    const forgetCourier = () => {
+        setNpData((data) => (data?.npWarehouseRef ? data : null));
+        setCourierNote("");
+    };
+
     const goTo = (i) => {
         setError(null);
+        if (i === 1) forgetCourier();
         setStep(i);
     };
 
@@ -142,6 +150,7 @@ const CheckoutPage = () => {
                 await updateProfile({ first_name: contact.first_name, last_name: contact.last_name, phone: contact.phone }).catch(() => {});
             }
             setShippingOptions(null);
+            forgetCourier();
             setStep(1);
         } catch {
             setError(t("checkout.errors.generic"));
@@ -170,47 +179,70 @@ const CheckoutPage = () => {
         }
     };
 
+    const finishOrder = async () => {
+        let result = await complete();
+        // The bank may still be processing the payment; an unpaid invoice gets a few seconds in case its status is late.
+        for (let n = 0; result.pending && n < (result.pending === "payment_pending" ? 15 : 3); n++) {
+            await new Promise((resolve) => setTimeout(resolve, 2500));
+            result = await complete();
+        }
+        if (result.order) {
+            navigate("/order-confirmation", { state: { order: result.order }, replace: true });
+            return;
+        }
+        if (monoReturn) setParams({}, { replace: true });
+        if (result.pending) setError(t(result.pending === "payment_pending" ? "checkout.errors.paymentPending" : "errors.paymentFailed"));
+        else setError(result.error?.startsWith("errors.") ? t(result.error) : result.error || t("checkout.errors.generic"));
+        setBusy(false);
+    };
+
     const placeOrder = async () => {
         if (busy) return;
         setBusy(true);
         setError(null);
-        // The payment session is created only here, so cart changes (promo codes)
-        // never leave a stale session. mono returns a hosted page to redirect to.
-        if (!monoReturn) trackItems("add_payment_info", items, { currency, payment_type: providerId });
+        trackItems("add_payment_info", items, { currency, payment_type: providerId });
         try {
-            const sessions = cart?.payment_collection?.payment_sessions || [];
-            const hasSession = sessions.some((s) => s.provider_id === providerId);
-            if (!hasSession && providerId) {
-                const collection = await initiatePayment(providerId);
-                const pageUrl = collection?.payment_sessions?.find((s) => s.provider_id === providerId)?.data?.pageUrl || collection?.payment_sessions?.[0]?.data?.pageUrl;
-                if (pageUrl) {
-                    window.location.href = pageUrl;
-                    return;
-                }
-            }
-            const result = await complete();
-            if (result.order) {
-                navigate("/order-confirmation", { state: { order: result.order }, replace: true });
+            // A fresh session every time, so neither a changed cart nor a failed payment leaves a stale one.
+            // mono returns a hosted page to redirect to; 409 means its earlier invoice is already being paid.
+            const collection = await initiatePayment(providerId).catch((err) => {
+                if (err.status !== 409) throw err;
+            });
+            const pageUrl = collection?.payment_sessions?.find((s) => s.provider_id === providerId)?.data?.pageUrl;
+            if (pageUrl) {
+                window.location.href = pageUrl;
                 return;
             }
-            setError(result.error?.startsWith("errors.") ? t(result.error) : result.error || t("checkout.errors.generic"));
+            await finishOrder();
         } catch {
             setError(t("checkout.errors.generic"));
+            setBusy(false);
         }
-        setBusy(false);
     };
 
-    // Back from the mono hosted page: the session exists, so finish the order.
+    // Coming back from the bank's page with the browser's Back button restores this page as it was left: busy.
+    useEffect(() => {
+        const onShow = (e) => e.persisted && setBusy(false);
+        window.addEventListener("pageshow", onShow);
+        return () => window.removeEventListener("pageshow", onShow);
+    }, []);
+
+    // Back from the mono hosted page: finish the order.
     const handledReturn = useRef(false);
     const monoReturn = params.get("mono_return") === "1";
     useEffect(() => {
-        if (handledReturn.current || !monoReturn || !isAuthenticated || !cart?.payment_collection?.payment_sessions?.length) return;
+        if (handledReturn.current || !monoReturn || !isAuthenticated || isLoading) return;
         handledReturn.current = true;
         setStep(3);
-        setProviderId(cart.payment_collection.payment_sessions[0].provider_id);
-        placeOrder();
+        setProviderId(MONO_PROVIDER);
+        setBusy(true);
+        finishOrder();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [monoReturn, isAuthenticated, cart?.payment_collection]);
+    }, [monoReturn, isAuthenticated, isLoading]);
+
+    const errorRef = useRef(null);
+    useEffect(() => {
+        if (error) errorRef.current?.scrollIntoView({ block: "center" });
+    }, [error]);
 
     if (isLoading || authLoading) {
         return (
@@ -224,11 +256,25 @@ const CheckoutPage = () => {
         );
     }
 
-    if (!items.length && !(monoReturn && busy)) {
+    // The order may already exist while the cart is gone, so the buyer waits for the answer rather than see an empty cart.
+    if (monoReturn && isAuthenticated) {
+        return (
+            <Page>
+                <Seo title={t("checkout.title")} noindex />
+                <Shell>
+                    <SpacedNotice>{t("checkout.paymentReturn")}</SpacedNotice>
+                    <Skeleton $h="320px" />
+                </Shell>
+            </Page>
+        );
+    }
+
+    if (!items.length) {
         return (
             <Page>
                 <Seo title={t("checkout.title")} noindex />
                 <Container>
+                    {error && <SpacedNotice tone="error">{error}</SpacedNotice>}
                     <EmptyState title={t("checkout.title")} text={t("checkout.emptyCart")} action={<Button as={Link} to="/shop">{t("checkout.emptyCartCta")}</Button>} />
                 </Container>
             </Page>
@@ -240,6 +286,12 @@ const CheckoutPage = () => {
 
     const method = cart?.shipping_methods?.[0];
     // The default cart response omits shipping method data, so keep what was sent.
+    const pickedBranch = npData?.npWarehouseRef && {
+        cityRef: npData.npCityRef,
+        cityName: npData.npCityName,
+        warehouseRef: npData.npWarehouseRef,
+        warehouseDescription: npData.npWarehouseDescription,
+    };
     const methodData = { ...(sentShippingData || {}), ...(method?.data || {}) };
     const locationText = methodData.npWarehouseDescription || methodData.npWarehouseNumber || methodData.deliveryAddress;
     const providerName = (id) => (PROVIDER_KEYS[id] ? t(`checkout.providers.${PROVIDER_KEYS[id]}`) : id);
@@ -255,9 +307,8 @@ const CheckoutPage = () => {
             </Shell>
             <Layout>
                 <div>
-                    {monoReturn && busy && <SpacedNotice>{t("checkout.paymentReturn")}</SpacedNotice>}
                     {error && (
-                        <SpacedNotice tone="error">
+                        <SpacedNotice tone="error" ref={errorRef}>
                             {error}
                         </SpacedNotice>
                     )}
@@ -325,7 +376,7 @@ const CheckoutPage = () => {
                                                             <NovaPoshtaPicker
                                                                 key={o.id}
                                                                 locationType={type}
-                                                                defaultLocation={type === "warehouse" ? favorite : null}
+                                                                defaultLocation={type !== "courier" && pickedBranch ? pickedBranch : type === "warehouse" ? favorite : null}
                                                                 onSelect={setNpData}
                                                                 note={courierNote}
                                                                 onNoteChange={setCourierNote}

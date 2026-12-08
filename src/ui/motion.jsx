@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 
 import { LineMask, LineInner } from "./motion.styled";
 const EASE = [0.16, 1, 0.3, 1];
@@ -44,10 +45,19 @@ const pageVariants = {
     exit: { opacity: 0, transition: { duration: 0.2 } },
 };
 
+// The first page of a visit shows at once; later ones fade in and take the focus, as a page load would.
+let firstPage = true;
+
 const Page = ({ children }) => {
     const reduce = useReducedMotion();
+    const ref = useRef(null);
+    const [isFirst] = useState(() => firstPage);
+    useEffect(() => {
+        if (!isFirst) ref.current.focus({ preventScroll: true });
+        firstPage = false;
+    }, [isFirst]);
     return (
-        <motion.main id="main" variants={reduce ? undefined : pageVariants} initial="initial" animate="enter" exit="exit">
+        <motion.main ref={ref} id="main" tabIndex={-1} variants={reduce ? undefined : pageVariants} initial={isFirst ? false : "initial"} animate="enter" exit="exit">
             {children}
         </motion.main>
     );

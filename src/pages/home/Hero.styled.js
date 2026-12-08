@@ -28,7 +28,7 @@ export const HeroButton = styled(Button)`
 `;
 
 export const Stage = styled(motion.section)`
-    --soft: color-mix(in srgb, var(--ink) 60%, transparent);
+    --soft: color-mix(in srgb, var(--ink) 72%, transparent);
     --line: color-mix(in srgb, var(--ink) 18%, transparent);
     position: relative;
     overflow: hidden;
@@ -200,7 +200,9 @@ export const Piece = styled(motion.div)`
         width: 100%;
         height: 100%;
         object-fit: contain;
-        animation: hero-float 6.5s ease-in-out infinite alternate;
+        @media (min-width: 1024px) {
+            animation: hero-float 6.5s ease-in-out infinite alternate;
+        }
     }
     &[data-slot="0"] {
         right: -8%;
@@ -283,7 +285,7 @@ export const Track = styled.div`
 export const Nav = styled.div`
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 8px;
     font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
     color: var(--soft);
@@ -299,7 +301,7 @@ export const Arrow = styled.button.attrs({ type: "button" })`
     width: 52px;
     height: 52px;
     padding: 0;
-    border: 1px solid var(--line);
+    border: 1px solid color-mix(in srgb, var(--ink) 60%, transparent);
     background: transparent;
     color: var(--ink);
     transition:

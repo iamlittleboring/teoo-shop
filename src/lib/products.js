@@ -6,11 +6,11 @@ const LIST_FIELDS = [
     "*type",
     "*categories",
     "*variants",
-    "*variants.prices",
     "*variants.calculated_price",
     "*variants.options",
     "+variants.inventory_quantity",
     "+variants.manage_inventory",
+    "*variants.preorder_variant",
     "+thumbnail",
     "+metadata",
 ].join(",");
@@ -25,7 +25,8 @@ const mapVariant = (variant) => {
         price,
         originalPrice: original > price ? original : null,
         // Untracked inventory is always orderable.
-        inStock: !variant.manage_inventory || variant.inventory_quantity > 0,
+        inStock: !variant.manage_inventory || variant.allow_backorder || variant.inventory_quantity > 0,
+        preorder: variant.preorder_variant || null,
         options: (variant.options || []).map((o) => ({ title: o.option?.title, value: o.value })),
     };
 };
@@ -33,7 +34,8 @@ const mapVariant = (variant) => {
 const isSizeOption = (title) => /розмір|размер|size|rozmiar/i.test(title);
 
 const mapProduct = (product) => {
-    const variants = product.variants.map(mapVariant);
+    // A variant without a price in this region cannot be sold.
+    const variants = (product.variants || []).filter((v) => v.calculated_price?.calculated_amount != null).map(mapVariant);
     const cheapest = [...variants].sort((a, b) => a.price - b.price)[0];
     const images = product.images.length ? product.images.map((i) => i.url) : [product.thumbnail].filter(Boolean);
 
@@ -45,7 +47,7 @@ const mapProduct = (product) => {
         description: product.description || "",
         price: cheapest?.price ?? 0,
         originalPrice: cheapest?.originalPrice ?? null,
-        inStock: !variants.length || variants.some((v) => v.inStock),
+        inStock: variants.some((v) => v.inStock),
         image: images[0],
         images,
         createdAt: product.created_at,
@@ -64,6 +66,9 @@ const mapProduct = (product) => {
     };
 };
 
+// Without a single priced variant there is nothing to buy, so the product is not shown.
+const isSellable = (product) => product.variants.length > 0;
+
 const PAGE = 100;
 
 // The whole catalog is loaded; filtering runs in the browser.
@@ -75,7 +80,7 @@ const getProducts = async () => {
         all.push(...res.products);
         count = res.count;
     }
-    return all.map(mapProduct);
+    return all.map(mapProduct).filter(isSellable);
 };
 
 // Catalog is shared between pages for the session.
@@ -94,20 +99,30 @@ const getCatalog = () => {
 const searchProducts = async (query) => {
     const region_id = await resolveRegionId();
     const { products } = await sdk.client.fetch("/store/meilisearch/products", {
-        query: { query, fields: LIST_FIELDS, limit: PAGE, region_id },
+        query: { query, fields: LIST_FIELDS.replace("*variants.preorder_variant,", ""), limit: PAGE, region_id },
     });
-    return products.map(mapProduct);
+    return products.map(mapProduct).filter(isSellable);
 };
 
 // URLs carry the handle; ids ("prod_...") still resolve so old links keep working.
 const getProduct = async (handleOrId) => {
     const region_id = await resolveRegionId();
-    if (handleOrId.startsWith("prod_")) {
-        const { product } = await sdk.store.product.retrieve(handleOrId, { fields: DETAIL_FIELDS, region_id });
-        return mapProduct(product);
+    const { products } = await sdk.store.product.list({ [handleOrId.startsWith("prod_") ? "id" : "handle"]: handleOrId, fields: DETAIL_FIELDS, region_id, limit: 1 });
+    const product = products?.[0] && mapProduct(products[0]);
+    return product && isSellable(product) ? product : null;
+};
+
+// Neighbours from the product's categories and collection, topped up with anything else in the shop.
+const getRelated = async (product, limit = 4) => {
+    const region_id = await resolveRegionId();
+    const list = (filter) => sdk.store.product.list({ ...filter, fields: LIST_FIELDS, limit: limit * 2, region_id }).then((r) => r.products);
+    const found = new Map();
+    const filters = [product.categories.length && { category_id: product.categories.map((c) => c.id) }, product.collection && { collection_id: product.collection.id }, {}];
+    for (const filter of filters.filter(Boolean)) {
+        (await list(filter)).map(mapProduct).filter((p) => isSellable(p) && p.id !== product.id).forEach((p) => found.set(p.id, p));
+        if (found.size >= limit) break;
     }
-    const { products } = await sdk.store.product.list({ handle: handleOrId, fields: DETAIL_FIELDS, region_id, limit: 1 });
-    return products?.[0] ? mapProduct(products[0]) : null;
+    return [...found.values()].slice(0, limit);
 };
 
 const productPath = (product) => `/product/${product.handle || product.id}`;
@@ -116,15 +131,10 @@ const matchesOption = (variant, title, value) =>
     variant.options.some((o) => o.title === title && o.value === value);
 
 const pickVariant = (variants, selected) => {
-    if (!variants.length) return null;
     const entries = Object.entries(selected).filter(([, v]) => v);
-    return (
-        variants.find((v) => entries.every(([t, val]) => matchesOption(v, t, val))) ||
-        variants.find((v) => entries.some(([t, val]) => matchesOption(v, t, val))) ||
-        variants[0]
-    );
+    return variants.find((v) => entries.every(([t, val]) => matchesOption(v, t, val))) || null;
 };
 
 const isColorOption = (title) => /колір|цвет|color|kolor/i.test(title);
 
-export { getCatalog, getProduct, productPath, isColorOption, isSizeOption, matchesOption, pickVariant, searchProducts };
+export { getCatalog, getProduct, getRelated, productPath, isColorOption, isSizeOption, matchesOption, pickVariant, searchProducts };

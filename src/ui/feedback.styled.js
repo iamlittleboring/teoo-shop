@@ -45,6 +45,7 @@ export const EmptyBox = styled.div`
 `;
 
 export const PriceBox = styled.span`
+    position: relative;
     display: inline-flex;
     gap: 10px;
     align-items: baseline;

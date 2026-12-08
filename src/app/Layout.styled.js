@@ -19,12 +19,16 @@ export const Shell = styled.div`
     display: flex;
     flex-direction: column;
     > main {
-        flex: 1;
+        flex: 1 0 auto;
+        min-height: 100dvh;
     }
 `;
 
 export const Fallback = styled(Container)`
-    padding: 48px 0;
+    padding-top: 48px;
+    padding-bottom: 48px;
+    min-height: 100dvh;
+    align-content: start;
     display: grid;
     gap: 16px;
 `;

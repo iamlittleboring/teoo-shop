@@ -25,21 +25,21 @@ const npFetch = (path, query) => {
 
 // Debounced lookup shared by the city and street comboboxes. Results belong to the query they
 // were fetched for, so "loading" is derived instead of set from the effect.
-const useLookup = (query, enabled, fetcher, pick) => {
+const useLookup = (query, enabled, fetcher, pick, min = 2) => {
     const q = enabled ? query.trim() : "";
-    const [state, setState] = useState({ q: "", results: [] });
+    const [state, setState] = useState({ q: "", results: [], error: false });
     const fetchRef = useRef(fetcher);
     useEffect(() => {
         fetchRef.current = fetcher;
     });
     useEffect(() => {
-        if (q.length < 2) return undefined;
+        if (q.length < min) return undefined;
         let cancelled = false;
         const timer = setTimeout(() => {
             fetchRef
                 .current(q)
-                .then((res) => !cancelled && setState({ q, results: pick(res) || [] }))
-                .catch(() => !cancelled && setState((s) => ({ ...s, q, results: [] })));
+                .then((res) => !cancelled && setState({ q, results: pick(res) || [], error: false }))
+                .catch(() => !cancelled && setState({ q, results: [], error: true }));
         }, 280);
         return () => {
             cancelled = true;
@@ -47,21 +47,20 @@ const useLookup = (query, enabled, fetcher, pick) => {
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [q]);
-    if (q.length < 2) return { results: [], loading: false };
-    return { results: state.results, loading: state.q !== q };
+    if (q.length < min) return { results: [], loading: false, error: false };
+    return { results: state.results, loading: state.q !== q, error: state.q === q && state.error };
 };
 
-const ComboField = ({ label, value, onChange, placeholder, open, loading, results, onPick, render }) => {
+const ComboField = ({ label, value, onChange, placeholder, open, loading, error, results, onPick, render }) => {
     const { t } = useTranslation();
+    const info = loading ? t("checkout.np.searching") : error ? t("checkout.np.lookupError") : results.length === 0 ? t("checkout.np.noResults") : t("checkout.np.found", { count: results.length });
     return (
         <Field label={label}>
             {(props) => (
                 <Combo>
                     <Input {...props} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoComplete="off" />
                     {open && (
-                        <Options>
-                            {loading && <li data-info>{t("checkout.np.searching")}</li>}
-                            {!loading && results.length === 0 && <li data-info>{t("checkout.np.noResults")}</li>}
+                        <Options aria-label={label}>
                             {results.map((r) => (
                                 <li key={r.ref}>
                                     <button type="button" onClick={() => onPick(r)}>
@@ -71,6 +70,7 @@ const ComboField = ({ label, value, onChange, placeholder, open, loading, result
                             ))}
                         </Options>
                     )}
+                    <Hint role="status">{open && info}</Hint>
                 </Combo>
             )}
         </Field>
@@ -87,6 +87,8 @@ const NovaPoshtaPicker = ({ locationType = "warehouse", defaultLocation, onSelec
     const [cityQuery, setCityQuery] = useState(defaultLocation?.cityName || "");
     const [city, setCity] = useState(defaultLocation ? { ref: defaultLocation.cityRef, name: defaultLocation.cityName } : null);
     const [warehouseRef, setWarehouseRef] = useState(defaultLocation?.warehouseRef || "");
+    const [picked, setPicked] = useState(defaultLocation ? { ref: defaultLocation.warehouseRef, description: defaultLocation.warehouseDescription } : null);
+    const [warehouseSearch, setWarehouseSearch] = useState("");
     const [streetQuery, setStreetQuery] = useState("");
     const [street, setStreet] = useState(null);
     const [building, setBuilding] = useState("");
@@ -102,7 +104,17 @@ const NovaPoshtaPicker = ({ locationType = "warehouse", defaultLocation, onSelec
         () => (isCourier || !city?.ref ? null : npFetch("/store/nova-poshta/warehouses", { city_ref: city.ref, type: locationType })),
         [city?.ref, isCourier, locationType]
     );
-    const warehouses = warehouseQuery.data?.warehouses || [];
+    // Nova Poshta gives up to 200 branches at once; a big city's others are found by number or address.
+    const found = useLookup(
+        warehouseSearch,
+        !isCourier && !!city,
+        (q) => npFetch("/store/nova-poshta/warehouses", { city_ref: city.ref, type: locationType, q }),
+        (r) => r.warehouses,
+        1
+    );
+    const all = warehouseQuery.data?.warehouses || [];
+    const listed = warehouseSearch.trim() && !found.loading ? found.results : all;
+    const warehouses = picked && !listed.some((w) => w.ref === picked.ref) ? [picked, ...listed] : listed;
 
     // Report a prefilled favourite branch once so the step can continue right away.
     useEffect(() => {
@@ -121,6 +133,8 @@ const NovaPoshtaPicker = ({ locationType = "warehouse", defaultLocation, onSelec
         setCity(next);
         setCityQuery(next.name);
         setWarehouseRef("");
+        setPicked(null);
+        setWarehouseSearch("");
         setStreet(null);
         setStreetQuery("");
         setBuilding("");
@@ -130,6 +144,7 @@ const NovaPoshtaPicker = ({ locationType = "warehouse", defaultLocation, onSelec
     const pickWarehouse = (ref) => {
         setWarehouseRef(ref);
         const w = warehouses.find((x) => x.ref === ref);
+        setPicked(w || null);
         onSelect(
             w
                 ? { npCityRef: city.ref, npCityName: city.name, npWarehouseRef: w.ref, npWarehouseDescription: w.description }
@@ -170,10 +185,31 @@ const NovaPoshtaPicker = ({ locationType = "warehouse", defaultLocation, onSelec
                 placeholder={t("checkout.np.cityPlaceholder")}
                 open={!city && cityQuery.trim().length >= 2}
                 loading={cities.loading}
+                error={cities.error}
                 results={cities.results}
                 onPick={pickCity}
                 render={(c) => c.name}
             />
+
+            {city && !isCourier && all.length >= 200 && (
+                <Field label={t("checkout.np.warehouseSearch")}>
+                    {(p) => (
+                        <>
+                            <Input {...p} value={warehouseSearch} onChange={(e) => setWarehouseSearch(e.target.value)} autoComplete="off" />
+                            <Hint role="status">
+                                {warehouseSearch.trim() &&
+                                    (found.loading
+                                        ? t("checkout.np.searching")
+                                        : found.error
+                                          ? t("checkout.np.lookupError")
+                                          : found.results.length === 0
+                                            ? t("checkout.np.noResults")
+                                            : t("checkout.np.found", { count: found.results.length }))}
+                            </Hint>
+                        </>
+                    )}
+                </Field>
+            )}
 
             {city && !isCourier && (
                 <Field label={locationType === "postomat" ? t("checkout.np.postomat") : t("checkout.np.warehouse")}>
@@ -220,6 +256,7 @@ const NovaPoshtaPicker = ({ locationType = "warehouse", defaultLocation, onSelec
                         placeholder={t("checkout.np.streetPlaceholder")}
                         open={!street && streetQuery.trim().length >= 2}
                         loading={streets.loading}
+                        error={streets.error}
                         results={streets.results}
                         onPick={(s) => {
                             setStreet(s);

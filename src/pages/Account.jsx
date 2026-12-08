@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../lib/auth";
 import { sdk } from "../lib/medusa";
@@ -18,7 +18,6 @@ const FLOW_KEYS = ["reset-password", "verify-email", "email", "token", "google_r
 
 const AccountPage = () => {
     const { t } = useTranslation();
-    const navigate = useNavigate();
     const [params, setParams] = useSearchParams();
     const { customer, isLoading, completeGoogleLogin } = useAuth();
 
@@ -47,18 +46,18 @@ const AccountPage = () => {
     useEffect(() => {
         if (handled.current) return;
         handled.current = true;
+        // One-time tokens must not stay in the address bar and history.
+        if (flow.type) clearFlowParams();
         if (flow.type === "verify") {
             sdk.client
                 .fetch("/store/customers/verify-email", { method: "POST", body: { email: flow.email, token: flow.token } })
                 .then(() => setFlowStatus({ tone: "success", text: t("account.verify.success") }))
-                .catch(() => setFlowStatus({ tone: "error", text: t("account.verify.error") }))
-                .finally(clearFlowParams);
+                .catch(() => setFlowStatus({ tone: "error", text: t("account.verify.error") }));
         }
         if (flow.type === "google") {
             completeGoogleLogin({ code: flow.code, state: flow.state })
                 .then(() => setFlowStatus(null))
-                .catch(() => setFlowStatus({ tone: "error", text: t("account.googleError") }))
-                .finally(clearFlowParams);
+                .catch(() => setFlowStatus({ tone: "error", text: t("account.googleError") }));
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -135,11 +134,7 @@ const AccountPage = () => {
                             <ResetConfirmForm
                                 email={flow.email}
                                 token={flow.token}
-                                onDone={() => {
-                                    clearFlowParams();
-                                    setView("login");
-                                    navigate("/account", { replace: true });
-                                }}
+                                onDone={() => setView("login")}
                             />
                         )}
                     </Card>

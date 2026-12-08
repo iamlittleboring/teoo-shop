@@ -96,12 +96,12 @@ const RegisterForm = ({ onSwitch }) => {
         if (problem) return setState({ busy: false, error: { local: problem }, ok: null });
         return run(() => register({ ...form, turnstile_token: captcha.token })).then(captcha.refresh);
     };
-    const message = state.error?.local ? t(`account.errors.${state.error.local}`) : state.error && authError(t, state.error, "register");
+    const problem = state.error?.local;
     return (
         <Stack $gap={20}>
             <form onSubmit={submit}>
                 <Stack $gap={18}>
-                    {message && <Notice tone="error">{message}</Notice>}
+                    {state.error && !problem && <Notice tone="error">{authError(t, state.error, "register")}</Notice>}
                     <Grid2>
                         <Field label={t("account.firstName")}>
                             {(p) => <Input {...p} autoComplete="given-name" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} />}
@@ -113,10 +113,10 @@ const RegisterForm = ({ onSwitch }) => {
                     <Field label={t("account.email")}>
                         {(p) => <Input {...p} type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}
                     </Field>
-                    <Field label={t("account.password")} hint={t("account.errors.short")}>
+                    <Field label={t("account.password")} hint={t("account.errors.short")} error={problem === "short" && t("account.errors.short")}>
                         {(p) => <PasswordInput {...p} autoComplete="new-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />}
                     </Field>
-                    <Field label={t("account.repeatPassword")}>
+                    <Field label={t("account.repeatPassword")} error={problem === "mismatch" && t("account.errors.mismatch")}>
                         {(p) => <PasswordInput {...p} autoComplete="new-password" required value={form.repeat} onChange={(e) => setForm({ ...form, repeat: e.target.value })} />}
                     </Field>
                     <Checkbox label={t("account.emails.optIn")} checked={form.reminders} onChange={(e) => setForm({ ...form, reminders: e.target.checked })} />
@@ -178,6 +178,7 @@ const ResetConfirmForm = ({ email, token, onDone }) => {
         if (problem) return setState({ busy: false, error: { local: problem }, ok: null });
         return run(() => sdk.auth.updateProvider("customer", "emailpass", { email, password: form.password }, token));
     };
+    const problem = state.error?.local;
     if (!email || !token) return <Notice tone="error">{t("account.reset.invalidLink")}</Notice>;
     if (state.ok) {
         return (
@@ -190,12 +191,12 @@ const ResetConfirmForm = ({ email, token, onDone }) => {
     return (
         <form onSubmit={submit}>
             <Stack $gap={18}>
-                {state.error && <Notice tone="error">{state.error.local ? t(`account.errors.${state.error.local}`) : t("account.reset.invalidLink")}</Notice>}
+                {state.error && !problem && <Notice tone="error">{t("account.reset.invalidLink")}</Notice>}
                 <Field label={t("account.email")}>{(p) => <Input {...p} value={email} disabled readOnly />}</Field>
-                <Field label={t("account.password")}>
+                <Field label={t("account.password")} error={problem === "short" && t("account.errors.short")}>
                     {(p) => <PasswordInput {...p} autoComplete="new-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />}
                 </Field>
-                <Field label={t("account.repeatPassword")}>
+                <Field label={t("account.repeatPassword")} error={problem === "mismatch" && t("account.errors.mismatch")}>
                     {(p) => <PasswordInput {...p} autoComplete="new-password" required value={form.repeat} onChange={(e) => setForm({ ...form, repeat: e.target.value })} />}
                 </Field>
                 <Button type="submit" $block disabled={state.busy}>

@@ -2,7 +2,7 @@ import { MagnifyingGlass, SlidersHorizontal, X } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { Drawer } from "../components/Drawer";
 import { ProductGrid } from "../components/ProductCard";
@@ -12,7 +12,7 @@ import { useAsync } from "../lib/useAsync";
 import { Button } from "../ui/Button";
 import { EmptyState, ErrorState, Notice } from "../ui/feedback";
 import { Checkbox, Field, Input, Select } from "../ui/form";
-import { Container, Display, Small, Stack } from "../ui/layout";
+import { Container, Display, Muted, Small, Stack } from "../ui/layout";
 import { MaskLines, Page } from "../ui/motion";
 import { Seo } from "../lib/seo";
 
@@ -41,7 +41,8 @@ const applyFilters = (list, { category, collection, type, sizes, min, max, stock
             (!sizes.length || p.variants.some((v) => (v.inStock || presaleIds.has(p.id)) && sizesOf(v).some((s) => sizes.includes(s)))) &&
             p.price >= lo &&
             p.price <= hi &&
-            (!stock || p.inStock) &&
+            // A presale is orderable but not in stock yet.
+            (!stock || (p.inStock && !presaleIds.has(p.id))) &&
             (!presale || presaleIds.has(p.id)) &&
             (!local || !query || `${p.name} ${p.description} ${p.type} ${p.collection?.name || ""} ${p.categories.map((c) => c.name).join(" ")}`.toLowerCase().includes(query))
     );
@@ -58,14 +59,16 @@ const applyFilters = (list, { category, collection, type, sizes, min, max, stock
 
 const CatalogPage = () => {
     const { t } = useTranslation();
-    const { slug } = useParams();
+    const { slug, category: categorySlug } = useParams();
+    const { pathname } = useLocation();
+    const navigate = useNavigate();
     const [params, setParams] = useSearchParams();
     const [filtersOpen, setFiltersOpen] = useState(false);
 
     const q = params.get("q") || "";
     const filters = {
         q,
-        category: params.get("category") || "",
+        category: categorySlug || params.get("category") || "",
         collection: slug || params.get("collection") || "",
         type: params.get("type") || "",
         sizes: params.getAll("size"),
@@ -92,7 +95,7 @@ const CatalogPage = () => {
     );
 
     const all = useMemo(() => catalog.data || [], [catalog.data]);
-    const { byProduct } = useProductPreorders(all);
+    const byProduct = useProductPreorders(all);
     const presaleIds = useMemo(() => new Set(byProduct.keys()), [byProduct]);
 
     const usingLocal = Boolean(q.trim()) && search.data?.local;
@@ -119,6 +122,13 @@ const CatalogPage = () => {
         setParams(next, { replace: true });
     };
 
+    // Applied when the field is left or Enter is pressed, not on every digit; the key on the field refills it after a reset.
+    const priceInput = (key) => ({
+        defaultValue: filters[key],
+        onBlur: (e) => e.target.value !== filters[key] && update({ [key]: e.target.value }),
+        onKeyDown: (e) => e.key === "Enter" && e.currentTarget.blur(),
+    });
+
     const toggleSize = (size) => {
         const next = new URLSearchParams(params);
         next.delete("size");
@@ -127,8 +137,11 @@ const CatalogPage = () => {
         setParams(next, { replace: true });
     };
 
-    const collectionName = collections.find((c) => c.handle === filters.collection)?.name;
-    const title = slug ? collectionName || "" : q ? t("catalog.searchTitle") : t("catalog.title");
+    // The collection or category this page is about, if any.
+    const isLanding = Boolean(slug || categorySlug);
+    const landing = slug ? collections.find((c) => c.handle === slug) : categories.find((c) => c.handle === categorySlug);
+    const intro = landing?.description || landing?.metadata?.description;
+    const title = isLanding ? landing?.name || "" : q ? t("catalog.searchTitle") : t("catalog.title");
     const isLoading = catalog.isLoading || (Boolean(q.trim()) && search.isLoading);
     const activeCount = [filters.min, filters.max, filters.stock].filter(Boolean).length;
 
@@ -151,12 +164,13 @@ const CatalogPage = () => {
         );
     }
 
-    if (slug && !catalog.isLoading && !collectionName) {
+    if (isLanding && !catalog.isLoading && !landing) {
+        const missing = t(slug ? "catalog.collectionNotFound" : "catalog.categoryNotFound");
         return (
             <Page>
-                <Seo title={t("catalog.collectionNotFound")} noindex />
+                <Seo title={missing} noindex />
                 <Container>
-                    <EmptyState title={t("catalog.collectionNotFound")} />
+                    <EmptyState title={missing} />
                 </Container>
             </Page>
         );
@@ -164,12 +178,13 @@ const CatalogPage = () => {
 
     return (
         <Page>
-            {!isLoading && <Seo title={title || t("catalog.title")} noindex={Boolean(q)} />}
+            {!isLoading && <Seo title={title || t("catalog.title")} description={intro} noindex={Boolean(q) || pathname === "/search"} />}
             <Head>
                 <Display key={title}>
                     <MaskLines lines={[title || " "]} />
                 </Display>
-                {!slug && (
+                {intro && <Muted>{intro}</Muted>}
+                {!isLanding && (
                     <SearchForm
                         role="search"
                         onSubmit={(e) => {
@@ -191,7 +206,7 @@ const CatalogPage = () => {
             </Head>
 
             <Toolbar>
-                <Chips role="tablist" aria-label={t("catalog.categories")}>
+                <Chips role="group" aria-label={t("catalog.categories")}>
                     {[
                         { handle: "", name: t("catalog.all") },
                         ...(presaleIds.size ? [{ handle: "@presale", name: t("commerce.presale") }] : []),
@@ -199,9 +214,17 @@ const CatalogPage = () => {
                     ].map((c) => {
                         const isPresale = c.handle === "@presale";
                         const active = isPresale ? filters.presale : !filters.presale && filters.category === c.handle;
-                        const select = () => update(isPresale ? { presale: "1", category: "" } : { category: c.handle, presale: "" });
+                        // Categories have their own pages; a collection page is filtered in place.
+                        const select = () => {
+                            if (slug) return update(isPresale ? { presale: "1", category: "" } : { category: c.handle, presale: "" });
+                            const next = new URLSearchParams(params);
+                            next.delete("category");
+                            if (isPresale) next.set("presale", "1");
+                            else next.delete("presale");
+                            return navigate({ pathname: isPresale || !c.handle ? "/shop" : `/category/${encodeURIComponent(c.handle)}`, search: String(next) });
+                        };
                         return (
-                            <Chip key={c.handle || "all"} role="tab" aria-selected={active} $active={active} onClick={select}>
+                            <Chip key={c.handle || "all"} type="button" aria-pressed={active} $active={active} onClick={select}>
                                 {active && <motion.span layoutId="chip" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
                                 {c.name}
                             </Chip>
@@ -246,7 +269,7 @@ const CatalogPage = () => {
                             ))}
                     </Filters>
                     <Active>
-                        <Small>{isLoading ? " " : t("catalog.count", { count: products.length })}</Small>
+                        <Small role="status">{isLoading ? " " : t("catalog.count", { count: products.length })}</Small>
                         {filters.stock && (
                             <button type="button" onClick={() => update({ stock: "" })}>
                                 {t("catalog.inStock")} <X size={12} />
@@ -306,22 +329,22 @@ const CatalogPage = () => {
                         <FilterLabel>{t("catalog.price")}</FilterLabel>
                         <PriceRange>
                             <Input
+                                key={`min-${filters.min}`}
                                 type="number"
                                 min="0"
                                 inputMode="numeric"
                                 placeholder={t("catalog.priceFrom")}
                                 aria-label={t("catalog.priceFrom")}
-                                value={filters.min}
-                                onChange={(e) => update({ min: e.target.value })}
+                                {...priceInput("min")}
                             />
                             <Input
+                                key={`max-${filters.max}`}
                                 type="number"
                                 min="0"
                                 inputMode="numeric"
                                 placeholder={t("catalog.priceTo")}
                                 aria-label={t("catalog.priceTo")}
-                                value={filters.max}
-                                onChange={(e) => update({ max: e.target.value })}
+                                {...priceInput("max")}
                             />
                         </PriceRange>
                     </div>

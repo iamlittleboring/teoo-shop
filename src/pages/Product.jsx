@@ -5,34 +5,36 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { ProductGrid } from "../components/ProductCard";
+import { ProductGallery } from "../components/ProductGallery";
 import { useCart } from "../lib/cart";
 import { trackItems } from "../lib/analytics";
 import { formatDate } from "../lib/format";
 import { presaleOf, usePreorders, useProductPreorders } from "../lib/preorders";
-import { getCatalog, getProduct, isColorOption, matchesOption, pickVariant } from "../lib/products";
+import { getProduct, getRelated, isColorOption, matchesOption, pickVariant } from "../lib/products";
 import { useAsync } from "../lib/useAsync";
 import { Button } from "../ui/Button";
 import { EmptyState, ErrorState, Notice, PreorderNotice, Price, Skeleton } from "../ui/feedback";
-import { Container, Section, Small, Stack } from "../ui/layout";
-import { EASE, Page, Reveal } from "../ui/motion";
+import { Container, Hidden, Section, Small, Stack } from "../ui/layout";
+import { Page, Reveal } from "../ui/motion";
 import { Seo } from "../lib/seo";
 
-import { Layout, Gallery, Shot, Panel, Crumbs, OptionGroup, Values, Value, Qty, Buy, Details, PriceLine, AddLabel, ReturnsLink, RelatedHeading } from "./Product.styled";
+import { Layout, Panel, Crumbs, OptionGroup, Values, Value, Qty, Buy, Details, PriceLine, AddLabel, ReturnsLink, RelatedHeading } from "./Product.styled";
 
 const SCHEMA = "https://schema.org/";
-const productJsonLd = (product, hasPreorder, currency) => ({
+// The offer is the variant the visitor sees.
+const productJsonLd = (product, variant, preorder, currency) => ({
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
     image: product.images,
     description: product.description || product.subtitle || undefined,
     sku: product.handle || product.id,
-    brand: { "@type": "Brand", name: "teoo" },
+    brand: { "@type": "Brand", name: "16x16" },
     offers: {
         "@type": "Offer",
-        price: product.price,
+        price: variant.price,
         priceCurrency: currency.toUpperCase(),
-        availability: SCHEMA + (product.inStock ? "InStock" : hasPreorder ? "PreOrder" : "OutOfStock"),
+        availability: SCHEMA + (preorder ? "PreOrder" : variant.inStock ? "InStock" : "OutOfStock"),
     },
 });
 
@@ -86,16 +88,10 @@ const ProductPage = () => {
     // The backend rejects it too when the opening date is set on the preorder (starts_at), not for legacy metadata.
     const presale = product && preorder ? presaleOf(product, preorder) : null;
     const upcoming = presale?.phase === "upcoming";
-    const canBuy = Boolean(variant) && allChosen && (variant.inStock || preorder) && !upcoming && !preorderState.isLoading && !preorderState.error;
+    const canBuy = Boolean(variant) && allChosen && variant.inStock && !upcoming && !preorderState.isLoading && !preorderState.error;
 
-    const related = useAsync(getCatalog, []);
-    const relatedList = useMemo(() => {
-        if (!product || !related.data) return [];
-        const cats = new Set(product.categories.map((c) => c.handle));
-        const others = related.data.filter((p) => p.id !== product.id);
-        const same = others.filter((p) => p.categories.some((c) => cats.has(c.handle)) || (product.collection && p.collection?.handle === product.collection.handle));
-        return [...same, ...others.filter((p) => !same.includes(p))].slice(0, 4);
-    }, [product, related.data]);
+    const related = useAsync(() => (product ? getRelated(product) : []), [product?.id]);
+    const relatedList = useMemo(() => related.data || [], [related.data]);
     const relatedPreorders = useProductPreorders(relatedList);
 
     const add = async () => {
@@ -118,7 +114,6 @@ const ProductPage = () => {
     if (error) {
         return (
             <Page>
-                <Seo noindex />
                 <Container>
                     <ErrorState message={t("errors.loadProduct")} onRetry={retry} />
                 </Container>
@@ -141,7 +136,7 @@ const ProductPage = () => {
         product.variants.some(
             (v) =>
                 matchesOption(v, title, value) &&
-                (v.inStock || preorderState.preorders[v.id]) &&
+                v.inStock &&
                 Object.entries(selected).every(([k, val]) => k === title || !val || matchesOption(v, k, val))
         );
     const cta = upcoming
@@ -152,20 +147,9 @@ const ProductPage = () => {
 
     return (
         <Page>
-            <Seo title={product.name} description={product.subtitle || product.description} image={product.image || undefined} type="product" jsonLd={productJsonLd(product, Object.keys(preorderState.preorders).length > 0, currency)} />
+            <Seo title={product.name} description={product.subtitle || product.description} image={product.image || undefined} type="product" jsonLd={variant?.price > 0 && !preorderState.isLoading ? productJsonLd(product, variant, preorder, currency) : undefined} />
             <Layout>
-                <Gallery>
-                    {images.map((src, i) => (
-                        <Shot
-                            key={src + i}
-                            initial={{ opacity: 0, scale: 1.03 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.9, ease: EASE, delay: Math.min(i, 3) * 0.08 }}
-                        >
-                            {src && <img src={src} alt={i === 0 ? product.name : t("product.image", { n: i + 1 })} loading={i > 1 ? "lazy" : "eager"} />}
-                        </Shot>
-                    ))}
-                </Gallery>
+                <ProductGallery key={product.id} images={images} name={product.name} />
 
                 <Panel>
                     <Reveal y={16}>
@@ -175,7 +159,7 @@ const ProductPage = () => {
                                 {product.categories[0] && (
                                     <>
                                         {" / "}
-                                        <Link to={`/shop?category=${product.categories[0].handle}`}>{product.categories[0].name}</Link>
+                                        <Link to={`/category/${encodeURIComponent(product.categories[0].handle)}`}>{product.categories[0].name}</Link>
                                     </>
                                 )}
                             </Crumbs>
@@ -198,17 +182,19 @@ const ProductPage = () => {
                                 <Values>
                                     {option.values.map((value) => {
                                         const active = selected[option.title] === value;
+                                        const available = optionAvailable(option.title, value);
                                         return (
                                             <Value
                                                 key={value}
                                                 type="button"
                                                 aria-pressed={active}
                                                 $active={active}
-                                                $muted={!optionAvailable(option.title, value)}
+                                                $muted={!available}
                                                 title={isColorOption(option.title) ? value : undefined}
                                                 onClick={() => setSelected((s) => ({ ...s, [option.title]: value }))}
                                             >
                                                 {value}
+                                                {!available && <Hidden>, {t("product.outOfStock")}</Hidden>}
                                             </Value>
                                         );
                                     })}
@@ -225,7 +211,10 @@ const ProductPage = () => {
                                 <button type="button" aria-label={t("cart.decrease")} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>
                                     <Minus size={14} />
                                 </button>
-                                <span aria-label={t("product.quantity")}>{quantity}</span>
+                                <span aria-live="polite">
+                                    <Hidden>{t("product.quantity")}: </Hidden>
+                                    {quantity}
+                                </span>
                                 <button type="button" aria-label={t("cart.increase")} onClick={() => setQuantity((q) => Math.min(99, q + 1))}>
                                     <Plus size={14} />
                                 </button>
@@ -242,7 +231,7 @@ const ProductPage = () => {
                                     >
                                         {isUpdating ? (
                                             t("product.adding")
-                                        ) : !variant || (!variant.inStock && !preorder) ? (
+                                        ) : !variant?.inStock ? (
                                             t("product.outOfStock")
                                         ) : !allChosen ? (
                                             t("product.choose", { option: product.options.find((o) => !selected[o.title])?.title || "" })
@@ -310,7 +299,7 @@ const ProductPage = () => {
                         <Reveal>
                             <RelatedHeading>{t("product.related")}</RelatedHeading>
                         </Reveal>
-                        <ProductGrid products={relatedList} preorders={relatedPreorders.byProduct} listName="related" />
+                        <ProductGrid products={relatedList} preorders={relatedPreorders} listName="related" />
                     </Container>
                 </Section>
             )}

@@ -21,6 +21,9 @@ const decodeJwtPayload = (token) => {
     }
 };
 
+// Ties a Google return to the tab that started it: otherwise a crafted link could sign the visitor in to someone else's account.
+const STATE_KEY = "teoo-google-state";
+
 const AuthProvider = ({ children }) => {
     const [customer, setCustomer] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -67,6 +70,7 @@ const AuthProvider = ({ children }) => {
     const loginWithGoogle = useCallback(async () => {
         const result = await sdk.auth.login("customer", "google");
         if (result && typeof result === "object" && result.location) {
+            sessionStorage.setItem(STATE_KEY, new URL(result.location).searchParams.get("state") || "");
             window.location.href = result.location;
         }
     }, []);
@@ -75,6 +79,9 @@ const AuthProvider = ({ children }) => {
     // custom oauth-link route links or creates the customer record.
     const completeGoogleLogin = useCallback(
         async (query) => {
+            const state = sessionStorage.getItem(STATE_KEY);
+            sessionStorage.removeItem(STATE_KEY);
+            if (!state || state !== query.state) throw new Error("Google sign-in was not started in this tab");
             const token = await sdk.auth.callback("customer", "google", query);
             try {
                 await sdk.store.customer.retrieve();
@@ -88,6 +95,8 @@ const AuthProvider = ({ children }) => {
                         last_name: profile.family_name || undefined,
                     },
                 });
+                // A refresh puts the linked customer into the token.
+                await sdk.auth.refresh();
             }
             return refreshCustomer();
         },

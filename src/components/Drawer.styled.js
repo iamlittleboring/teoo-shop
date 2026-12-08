@@ -19,6 +19,15 @@ export const Panel = styled(motion.aside)`
     flex-direction: column;
     background: ${({ theme }) => theme.color.bg};
     box-shadow: ${({ theme }) => theme.shadow};
+    &:focus {
+        outline: none;
+    }
+    @media (max-height: 480px) {
+        overflow-y: auto;
+        > * {
+            flex: none;
+        }
+    }
 `;
 
 export const Head = styled.div`

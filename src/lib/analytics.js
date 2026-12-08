@@ -29,13 +29,13 @@ function gtag() {
     window.dataLayer.push(arguments);
 }
 
-const consentFields = (value) => ({
-    analytics_storage: value,
-    ad_storage: value,
-    ad_user_data: value,
-    ad_personalization: value,
-});
-gtag("consent", "default", consentFields("denied"));
+gtag("consent", "default", { analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
+
+// Email and Google links carry one-time tokens and addresses in the query, so only UTMs of it may reach analytics.
+const pageLocation = () => {
+    const query = new URLSearchParams([...new URLSearchParams(window.location.search)].filter(([k]) => UTM_KEYS.includes(k)));
+    return window.location.origin + window.location.pathname + (query.size ? `?${query}` : "");
+};
 
 // Captured before the router can drop the query string, so UTMs survive
 // in-app navigation even when consent is given a few pages later.
@@ -43,7 +43,8 @@ const boot = new URLSearchParams(window.location.search);
 const bootUtm = Object.fromEntries(UTM_KEYS.filter((k) => boot.get(k)).map((k) => [k, boot.get(k).slice(0, 200)]));
 const externalReferrer = (() => {
     try {
-        return document.referrer && new URL(document.referrer).host !== window.location.host ? document.referrer : "";
+        const url = document.referrer && new URL(document.referrer);
+        return url && url.host !== window.location.host ? url.origin + url.pathname : "";
     } catch {
         return "";
     }
@@ -51,7 +52,7 @@ const externalReferrer = (() => {
 const bootAttribution = {
     ...bootUtm,
     referrer: externalReferrer,
-    landing_page: window.location.pathname + window.location.search,
+    landing_page: window.location.pathname,
     first_visit_at: new Date().toISOString(),
 };
 
@@ -81,6 +82,8 @@ const load = () => {
     // SPA: page_view is sent manually on every route change (see trackPageView).
     gtag("config", GA_ID, {
         send_page_view: false,
+        page_location: pageLocation(),
+        page_referrer: externalReferrer,
         // The landing URL may be gone by the time consent arrives; pass its UTMs explicitly.
         ...(bootUtm.utm_source && {
             campaign_source: bootUtm.utm_source,
@@ -106,15 +109,31 @@ const subscribe = (fn) => {
 const useConsent = () => useSyncExternalStore(subscribe, () => state);
 const openConsent = () => emit({ open: true });
 
+const forgetVisitor = () => {
+    try {
+        localStorage.removeItem(ATTRIBUTION_KEY);
+    } catch {
+        // storage unavailable
+    }
+    const parts = window.location.hostname.split(".");
+    const domains = ["", ...parts.map((_, i) => `; domain=.${parts.slice(i).join(".")}`)];
+    document.cookie
+        .split("; ")
+        .map((c) => c.split("=")[0])
+        .filter((name) => /^_ga(_|$)/.test(name))
+        .forEach((name) => domains.forEach((domain) => (document.cookie = `${name}=; max-age=0; path=/${domain}`)));
+};
+
 const setConsent = (choice) => {
     write(CONSENT_KEY, choice);
     emit({ choice, open: false });
     if (choice !== "granted") {
-        // shortcut: gtag.js stays loaded until reload after a revoke; consent "denied" stops its cookies.
-        gtag("consent", "update", consentFields("denied"));
+        // gtag.js stays loaded until reload after a revoke, but `track` sends nothing more.
+        gtag("consent", "update", { analytics_storage: "denied" });
+        forgetVisitor();
         return;
     }
-    gtag("consent", "update", consentFields("granted"));
+    gtag("consent", "update", { analytics_storage: "granted" });
     saveAttribution();
     const firstLoad = !loaded;
     load();
@@ -122,18 +141,18 @@ const setConsent = (choice) => {
 };
 
 if (state.choice === "granted") {
-    gtag("consent", "update", consentFields("granted"));
+    gtag("consent", "update", { analytics_storage: "granted" });
     saveAttribution();
     load();
 }
 
 // --- events ---
 const track = (name, params) => {
-    if (loaded) gtag("event", name, params);
+    if (loaded && state.choice === "granted") gtag("event", name, { page_location: pageLocation(), ...params });
 };
 
 const trackPageView = () =>
-    track("page_view", { page_location: window.location.href, page_path: window.location.pathname, page_title: document.title });
+    track("page_view", { page_path: window.location.pathname, page_title: document.title });
 
 // Items accept both mapped cart lines/products and raw Medusa order lines.
 const gaItem = (i) => ({
@@ -159,7 +178,7 @@ const trackItems = (name, items, { currency = "uah", ...extra } = {}) => {
 const trackPurchase = (order) => {
     if (!order?.id) return;
     const sent = (read(PURCHASES_KEY) || "").split(",");
-    if (!loaded || sent.includes(order.id)) return;
+    if (!loaded || state.choice !== "granted" || sent.includes(order.id)) return;
     write(PURCHASES_KEY, [...sent.slice(-19), order.id].filter(Boolean).join(","));
     trackItems("purchase", order.items || [], {
         currency: order.currency_code,

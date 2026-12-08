@@ -14,40 +14,6 @@ export const Layout = styled(Container)`
     }
 `;
 
-export const Gallery = styled.div`
-    display: grid;
-    gap: 8px;
-    @media (max-width: 1023px) {
-        grid-auto-flow: column;
-        grid-auto-columns: 86%;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        scrollbar-width: none;
-        margin: 0 calc(-1 * ${({ theme }) => theme.layout.gutter});
-        padding: 0 ${({ theme }) => theme.layout.gutter};
-        > * {
-            scroll-snap-align: center;
-        }
-    }
-    @media (min-width: 1024px) {
-        grid-template-columns: 1fr 1fr;
-        > :first-child {
-            grid-column: span 2;
-        }
-    }
-`;
-
-export const Shot = styled(motion.div)`
-    aspect-ratio: 4 / 5;
-    overflow: hidden;
-    background: ${({ theme }) => theme.color.photo};
-    img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-`;
-
 export const Panel = styled.div`
     display: grid;
     gap: 28px;
@@ -95,10 +61,11 @@ export const Values = styled.div`
 `;
 
 export const Value = styled.button`
+    position: relative;
     min-width: 52px;
     height: 44px;
     padding: 0 16px;
-    border: 1px solid ${({ theme, $active }) => ($active ? theme.color.text : theme.color.line)};
+    border: 1px solid ${({ theme, $active }) => ($active ? theme.color.text : theme.color.lineStrong)};
     background: ${({ theme, $active }) => ($active ? theme.color.inverse : "transparent")};
     color: ${({ theme, $active }) => ($active ? theme.color.inverseText : theme.color.text)};
     font-size: 0.875rem;
@@ -124,7 +91,8 @@ export const Qty = styled.div`
         display: grid;
         place-items: center;
     }
-    span {
+    > span {
+        position: relative;
         min-width: 28px;
         text-align: center;
         font-variant-numeric: tabular-nums;

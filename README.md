@@ -1,4 +1,4 @@
-# teoo storefront
+# 16x16 storefront
 
 React 19 + Vite storefront for the `teoo-shop-backend` (Medusa v2).
 

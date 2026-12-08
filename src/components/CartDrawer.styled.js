@@ -53,7 +53,7 @@ export const Controls = styled.div`
 export const Stepper = styled.div`
     display: inline-flex;
     align-items: center;
-    border: 1px solid ${({ theme }) => theme.color.line};
+    border: 1px solid ${({ theme }) => theme.color.lineStrong};
     span {
         min-width: 32px;
         text-align: center;
@@ -66,7 +66,7 @@ export const Stepper = styled.div`
         place-items: center;
         border: 0;
         background: transparent;
-        &:disabled {
+        &[aria-disabled="true"] {
             opacity: 0.4;
         }
     }

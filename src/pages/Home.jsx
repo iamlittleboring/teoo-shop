@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Asterisk } from "@phosphor-icons/react";
+import { ArrowRight, ArrowUpRight, Asterisk, Pause, Play } from "@phosphor-icons/react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,13 +11,13 @@ import { getCatalog } from "../lib/products";
 import { useAsync } from "../lib/useAsync";
 import { TextLink } from "../ui/Button";
 import { ErrorState, Skeleton } from "../ui/feedback";
-import { Container, Heading, Muted, Section } from "../ui/layout";
+import { Container, Heading, Hidden, Muted, Section } from "../ui/layout";
 import { Page, Reveal } from "../ui/motion";
 import { Seo } from "../lib/seo";
 import { Hero } from "./home/Hero";
 import { buildSlides } from "./home/slides";
 
-import { MarqueeBand, MarqueeRow, Manifesto, Bento, Tile, AlsoHead, CategoriesHeading, TileReveal, AlsoWrap } from "./Home.styled";
+import { MarqueeBand, MarqueeRow, MarqueeToggle, Manifesto, Bento, Tile, AlsoHead, CategoriesHeading, TileReveal, AlsoWrap } from "./Home.styled";
 
 /* =========================================================
    Marquee: service facts
@@ -25,7 +25,7 @@ import { MarqueeBand, MarqueeRow, Manifesto, Bento, Tile, AlsoHead, CategoriesHe
 
 const Marquee = () => {
     const { t } = useTranslation();
-    const reduce = useReducedMotion();
+    const [paused, setPaused] = useState(false);
     const items = t("home.marquee", { returnObjects: true });
     const row = (copy) =>
         items.map((item, i) => (
@@ -36,13 +36,13 @@ const Marquee = () => {
         ));
     return (
         <MarqueeBand>
-            <MarqueeRow
-                animate={reduce ? undefined : { x: ["0%", "-50%"] }}
-                transition={{ duration: 36, ease: "linear", repeat: Infinity }}
-            >
+            <MarqueeRow $paused={paused}>
                 {row(0)}
                 {row(1)}
             </MarqueeRow>
+            <MarqueeToggle aria-label={t(paused ? "home.play" : "home.pause")} onClick={() => setPaused((p) => !p)}>
+                {paused ? <Play size={16} weight="fill" /> : <Pause size={16} weight="fill" />}
+            </MarqueeToggle>
         </MarqueeBand>
     );
 };
@@ -123,7 +123,7 @@ const CategoriesSection = ({ products }) => {
                 <Bento $n={categories.length}>
                     {categories.map((c, i) => (
                         <TileReveal key={c.handle} delay={i * 0.08} y={40}>
-                            <Tile to={`/shop?category=${encodeURIComponent(c.handle)}`} $tone={i === 1 && !c.image}>
+                            <Tile to={`/category/${encodeURIComponent(c.handle)}`} $tone={i === 1 && !c.image}>
                                 {c.image && (reduce ? <img src={c.image} alt="" loading="lazy" /> : <ParallaxImg src={c.image} />)}
                                 <span>{c.name}</span>
                                 <ArrowUpRight size={22} />
@@ -172,7 +172,7 @@ const HomePage = () => {
     );
     const products = useMemo(() => data?.[0] || [], [data]);
     const configured = data?.[1];
-    const { byProduct, isLoading: presalesLoading } = useProductPreorders(products);
+    const byProduct = useProductPreorders(products);
     // Re-read when a countdown hits zero so phases (announced -> open -> over) are recomputed.
     const [now, setNow] = useState(() => Date.now());
     const expire = useCallback(() => setNow(Date.now()), []);
@@ -198,10 +198,11 @@ const HomePage = () => {
         );
     }
 
-    if (isLoading || presalesLoading) {
+    if (isLoading) {
         return (
             <Page>
                 <Seo />
+                <Hidden as="h1">{t("seo.title")}</Hidden>
                 <AlsoWrap>
                     <Skeleton $w="55%" $h="96px" />
                     <Skeleton $h="60vh" />
@@ -213,6 +214,7 @@ const HomePage = () => {
     return (
         <Page>
             <Seo />
+            <Hidden as="h1">{t("seo.title")}</Hidden>
             {slides.length > 0 && <Hero slides={slides} onExpire={expire} />}
             <Marquee />
             {others.length > 0 && <AlsoSection products={others} preorders={byProduct} />}

@@ -32,9 +32,10 @@ const GlobalStyle = createGlobalStyle`
     h1, h2, h3, h4, p { margin: 0; }
     ::selection { background: ${({ theme }) => theme.color.accent}; color: ${({ theme }) => theme.color.accentText}; }
     :focus-visible { outline: 2px solid ${({ theme }) => theme.color.accent}; outline-offset: 3px; }
+    main:focus { outline: none; }
     @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
-        *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
     }
 `;
 

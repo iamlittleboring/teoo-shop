@@ -8,13 +8,14 @@ import { Input, Textarea, FieldWrap, Label, Hint, ErrorText, Grid2, SelectWrap, 
 const Field = ({ label, hint, error, children, id: idProp }) => {
     const auto = useId();
     const id = idProp || auto;
-    const child = typeof children === "function" ? children({ id, "aria-invalid": error ? "true" : undefined }) : children;
+    const noteId = hint || error ? `${id}-note` : undefined;
+    const child = typeof children === "function" ? children({ id, "aria-invalid": error ? "true" : undefined, "aria-describedby": noteId }) : children;
     return (
         <FieldWrap>
             {label && <Label htmlFor={id}>{label}</Label>}
             {child}
-            {hint && !error && <Hint>{hint}</Hint>}
-            {error && <ErrorText role="alert">{error}</ErrorText>}
+            {hint && !error && <Hint id={noteId}>{hint}</Hint>}
+            {error && <ErrorText id={noteId} role="alert">{error}</ErrorText>}
         </FieldWrap>
     );
 };

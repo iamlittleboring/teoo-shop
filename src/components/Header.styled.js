@@ -124,6 +124,9 @@ export const SearchPanel = styled(motion.div)`
             outline: none;
         }
     }
+    form:focus-within {
+        box-shadow: inset 0 -2px ${({ theme }) => theme.color.accent};
+    }
 `;
 
 export const MenuList = styled.nav`

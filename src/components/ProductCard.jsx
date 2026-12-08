@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { trackItems } from "../lib/analytics";
@@ -10,7 +10,10 @@ import { Reveal } from "../ui/motion";
 
 import { Card, Media, Badges, Placeholder, Info, Grid, SkeletonCard } from "./ProductCard.styled";
 
-const ProductCard = ({ product, preorder, ratio, index = 0 }) => {
+// Touch screens never show the second photo, so they don't download it either.
+const canHover = window.matchMedia("(hover: hover)").matches;
+
+const ProductCard = memo(function ProductCard({ product, preorder, ratio, index = 0 }) {
     const { t, i18n } = useTranslation();
     const [first, second] = product.images;
     return (
@@ -20,10 +23,10 @@ const ProductCard = ({ product, preorder, ratio, index = 0 }) => {
                     {first ? (
                         <>
                             <img src={first} alt={product.name} loading="lazy" />
-                            {second && <img src={second} alt="" aria-hidden="true" loading="lazy" />}
+                            {second && canHover && <img src={second} alt="" aria-hidden="true" loading="lazy" />}
                         </>
                     ) : (
-                        <Placeholder aria-hidden="true">teoo</Placeholder>
+                        <Placeholder aria-hidden="true">16x16</Placeholder>
                     )}
                     <Badges>
                         {preorder && (
@@ -45,7 +48,7 @@ const ProductCard = ({ product, preorder, ratio, index = 0 }) => {
             </Card>
         </Reveal>
     );
-};
+});
 
 const CardSkeleton = ({ ratio }) => (
     <SkeletonCard>

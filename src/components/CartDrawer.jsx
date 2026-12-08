@@ -14,14 +14,25 @@ import { List, Item, Thumb, Meta, Controls, Stepper, Foot, Total, NoticeWrap } f
 const CartLines = ({ compact = false }) => {
     const { t, i18n } = useTranslation();
     const { items, setQuantity, removeItem, isUpdating, currency, close } = useCart();
-    const safe = (fn) => () => fn().catch(() => {});
+    // aria-disabled instead of disabled: a disabled button would drop the keyboard focus.
+    const control = (item, label, fn) => ({
+        "aria-label": `${label}: ${item.name}${item.optionsLabel ? `, ${item.optionsLabel}` : ""}`,
+        "aria-disabled": isUpdating,
+        onClick: (e) => {
+            if (isUpdating) return;
+            const dialog = e.currentTarget.closest("[role=dialog]");
+            fn()
+                .then(() => document.activeElement === document.body && dialog?.focus())
+                .catch(() => {});
+        },
+    });
     return (
         <List>
             <AnimatePresence initial={false}>
                 {items.map((item) => (
                     <Item key={item.id} layout exit={{ opacity: 0, x: 40 }} transition={{ duration: 0.35 }}>
-                        <Thumb to={item.productHandle || item.productId ? `/product/${item.productHandle || item.productId}` : "/shop"} onClick={close} tabIndex={-1}>
-                            {item.image && <img src={item.image} alt="" />}
+                        <Thumb to={item.productHandle || item.productId ? `/product/${item.productHandle || item.productId}` : "/shop"} onClick={close} aria-label={item.name}>
+                            {item.image && <img src={item.image} alt="" loading="lazy" />}
                         </Thumb>
                         <Meta>
                             <strong>{item.name}</strong>
@@ -36,25 +47,15 @@ const CartLines = ({ compact = false }) => {
                             {!compact && (
                                 <Controls>
                                     <Stepper>
-                                        <button
-                                            type="button"
-                                            aria-label={t("cart.decrease")}
-                                            disabled={isUpdating}
-                                            onClick={safe(() => setQuantity(item.id, item.quantity - 1))}
-                                        >
+                                        <button type="button" {...control(item, t("cart.decrease"), () => setQuantity(item.id, item.quantity - 1))}>
                                             <Minus size={14} />
                                         </button>
                                         <span aria-live="polite">{item.quantity}</span>
-                                        <button
-                                            type="button"
-                                            aria-label={t("cart.increase")}
-                                            disabled={isUpdating}
-                                            onClick={safe(() => setQuantity(item.id, item.quantity + 1))}
-                                        >
+                                        <button type="button" {...control(item, t("cart.increase"), () => setQuantity(item.id, item.quantity + 1))}>
                                             <Plus size={14} />
                                         </button>
                                     </Stepper>
-                                    <IconButton aria-label={t("cart.remove")} disabled={isUpdating} onClick={safe(() => removeItem(item.id))}>
+                                    <IconButton {...control(item, t("cart.remove"), () => removeItem(item.id))}>
                                         <X size={16} />
                                     </IconButton>
                                 </Controls>
@@ -99,6 +100,7 @@ const CartDrawer = () => {
                 <CartLines />
             ) : (
                 <NoticeWrap>
+                    {error && <Notice tone="error">{t(error)}</Notice>}
                     <EmptyState
                         title={t("cart.empty")}
                         text={t("cart.emptyText")}

@@ -7,7 +7,7 @@ everything else is a standard Medusa Store/Auth API route.
 ## How it is wired
 
 All calls go through `@medusajs/js-sdk` (v2). The client is created once in
-`src/Shared/lib/medusa.js`:
+`src/lib/medusa.js`:
 
 ```js
 new Medusa({ baseUrl, publishableKey, auth: { type: "jwt", jwtTokenStorageMethod: "local" } })
@@ -21,7 +21,7 @@ new Medusa({ baseUrl, publishableKey, auth: { type: "jwt", jwtTokenStorageMethod
 | Auth | JWT | SDK keeps the token in `localStorage["medusa_auth_token"]` and sends `Authorization: Bearer …` |
 | Cart | `localStorage["teoo-shop-cart-id"]` | Cart id between visits |
 
-Call sites live in `src/Shared/lib/*` and `src/Entities/*/api`; pages never talk to the backend directly.
+Call sites live in `src/lib`; pages never talk to the backend directly.
 
 ## Products
 
@@ -30,10 +30,11 @@ Call sites live in `src/Shared/lib/*` and `src/Entities/*/api`; pages never talk
 | `GET /store/products?fields=…&limit=100&offset=…&region_id=…` | `store.product.list` | Whole catalog, paged by 100 until everything is loaded. Filtering and sorting happen in the browser. |
 | `GET /store/products/:id?fields=…&region_id=…` | `store.product.retrieve` | Product page. List fields plus `*options`, `*variants.options`. |
 | `GET /store/meilisearch/products?query=…&fields=…&limit=100&region_id=…` **[custom]** | `client.fetch` | Typo-tolerant search via Meilisearch. On failure the app falls back to filtering the catalog client-side. |
-| `GET /store/product-variants?id[]=…&fields=id,*preorder_variant&limit=100` | `client.fetch` | Presale data (`status`, `available_date`) from the preorder module linked to variants. A variant counts as presale when `status === "enabled"` and `available_date` is in the future. |
 
 Product fields requested: `*collection, *images, *type, *categories, *variants, *variants.prices,
-*variants.calculated_price, +variants.inventory_quantity, +variants.manage_inventory, +thumbnail`.
+*variants.calculated_price, +variants.inventory_quantity, +variants.manage_inventory, +thumbnail,
+*variants.preorder_variant`. A variant counts as presale when its `preorder_variant.status === "enabled"` and
+`available_date` is in the future.
 A discount is shown when `calculated_amount < original_amount` (a "Sale" price list in the admin).
 
 ## Cart and checkout
@@ -52,14 +53,16 @@ A discount is shown when `calculated_amount < original_amount` (a "Sale" price l
 | `POST` / `DELETE /store/carts/:id/promotions` `{promo_codes}` | promo codes |
 | `GET /store/payment-providers?region_id=…` | `store.payment.listPaymentProviders` |
 | `POST /store/payment-collections` → `POST /store/payment-collections/:id/payment-sessions` `{provider_id}` | `store.payment.initiatePaymentSession` |
-| `POST /store/carts/:id/complete-preorder` **[custom]** | Places the order instead of the standard `/complete`. Returns `{type: "order", order}` or `{type: "cart", cart, error}`. |
+| `POST /store/carts/:id/complete-preorder` **[custom]** | Places the order instead of the standard `/complete`. Safe to repeat; also answers for a completed cart. Returns `{type: "order", order}` or `{type: "cart", error: {type, message}}`, where `error.type` is `payment_not_started`, `payment_pending`, `payment_failed` or `order_failed` (refunded). |
 
 What the frontend expects from the backend:
 
+- **Account carts:** a registered customer's cart answers 401 without their session and 403 to another customer.
+- **Payment sessions:** 409 while the cart's mono invoice is paid or being processed.
 - **Payment providers:** `pp_system_default`, `pp_stripe_stripe`, `pp_plata-by-mono_default`, `pp_cash-on-delivery_default`.
 - **mono payments:** the app reads `payment_sessions[0].data.pageUrl` and redirects there.
 - **Shipping options** are recognised by `type.code`: `np-warehouse`, `np-postomat`, `np-courier` (Nova Poshta), and codes starting with `ukrposhta-` (Ukrposhta).
-- **Cash-on-delivery fee** is calculated on the frontend (`src/Pages/Checkout/lib/cod-fee.js`).
+- **Cash-on-delivery fee** is an estimate shown by the frontend (`src/pages/checkout/OrderSummary.jsx`).
 - **Order confirmation page** does not call the backend: it receives `order` through router `state` right after checkout.
 
 ## Nova Poshta [custom]
@@ -67,7 +70,7 @@ What the frontend expects from the backend:
 | Request | Purpose |
 |---|---|
 | `GET /store/nova-poshta/cities?q=…` | city search |
-| `GET /store/nova-poshta/warehouses?city_ref=…&type=…` | branches or postomats |
+| `GET /store/nova-poshta/warehouses?city_ref=…&type=…&q=…` | branches or postomats |
 | `GET /store/nova-poshta/streets?settlement_ref=…&q=…` | streets for courier delivery |
 
 ## Authentication
@@ -92,11 +95,10 @@ What the frontend expects from the backend:
 | `GET /store/orders?limit&offset&fields=…` | order history, 5 per page |
 | `DELETE /store/customers/me` **[custom]** | delete account |
 | `POST /store/customers/verify-email` `{email, token}` **[custom]** | confirm email from the link in the message |
-| `GET` / `POST /store/customers/me/email-preferences` **[custom]** | newsletter and reminder subscriptions |
+| `GET` / `POST /store/customers/me/email-preferences` **[custom]** | newsletter and reminder subscriptions; `pending: true` means they switch on after the email is confirmed |
 
 ## Other services (not Medusa)
 
-- **Sentry** (`@sentry/react`): error monitoring, enabled only when `VITE_SENTRY_DSN` is set.
 - **Hosting:** Cloudflare Workers with static assets (`wrangler.jsonc`), SPA fallback for unknown paths. Headers live in `public/_headers`; `worker/index.js` answers social crawlers on product URLs.
 
 ## Notes for a rewrite

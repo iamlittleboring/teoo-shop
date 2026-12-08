@@ -1,18 +1,37 @@
-import styled from "styled-components";
-import { motion } from "motion/react";
+import styled, { keyframes } from "styled-components";
 import { Link } from "react-router-dom";
+import { IconButton } from "../ui/Button";
 import { Container, Heading } from "../ui/layout";
 import { Reveal } from "../ui/motion";
 
 export const MarqueeBand = styled.div`
+    position: relative;
     overflow: hidden;
     border-top: 1px solid ${({ theme }) => theme.color.line};
     border-bottom: 1px solid ${({ theme }) => theme.color.line};
     padding: 18px 0;
 `;
 
-export const MarqueeRow = styled(motion.div)`
+const marquee = keyframes`
+    to { transform: translateX(-50%); }
+`;
+
+export const MarqueeToggle = styled(IconButton)`
+    position: absolute;
+    right: 12px;
+    top: calc(50% - 20px);
+    background: ${({ theme }) => theme.color.bg};
+    @media (prefers-reduced-motion: reduce) {
+        display: none;
+    }
+`;
+
+export const MarqueeRow = styled.div`
     display: flex;
+    animation: ${marquee} 36s linear infinite ${({ $paused }) => ($paused ? "paused" : "running")};
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
     width: max-content;
     span {
         display: inline-flex;

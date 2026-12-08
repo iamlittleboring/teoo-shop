@@ -30,6 +30,8 @@ const storage = {
 const emailedCart = new URLSearchParams(window.location.hash.slice(1)).get("cart");
 if (emailedCart) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
 
+const monoReturn = new URLSearchParams(window.location.search).get("mono_return") === "1";
+
 // Selected options are stored in line item metadata when the item is added.
 const mapItem = (item) => ({
     id: item.id,
@@ -66,8 +68,8 @@ const CartProvider = ({ children }) => {
         return next;
     }, [sync]);
 
-    // Completed carts can't be modified, so a stored one that is already
-    // completed is dropped and replaced.
+    // Completed carts can't be modified, so a stored one that is already completed is dropped and replaced.
+    // So is a deleted one (404) or another account's (401/403); on any other failure the stored cart is kept.
     const ensure = useCallback(async () => {
         if (cartRef.current?.id && !cartRef.current.completed_at) return cartRef.current;
         const stored = storage.get();
@@ -78,8 +80,8 @@ const CartProvider = ({ children }) => {
                     sync(existing);
                     return existing;
                 }
-            } catch {
-                // stale id
+            } catch (err) {
+                if (![401, 403, 404].includes(err.status)) throw err;
             }
             storage.set(null);
         }
@@ -87,6 +89,7 @@ const CartProvider = ({ children }) => {
     }, [create, sync]);
 
     useEffect(() => {
+        if (cartRef.current) return;
         const load = (id) =>
             sdk.store.cart.retrieve(id).then(({ cart: existing }) => {
                 if (existing.completed_at) return false;
@@ -95,16 +98,28 @@ const CartProvider = ({ children }) => {
             });
         const loadStored = () => {
             const stored = storage.get();
-            return stored && load(stored).then((ok) => ok || storage.set(null)).catch(() => storage.set(null));
+            if (!stored) return undefined;
+            return load(stored).then(
+                // Back from the bank the webhook may have completed the cart already: checkout still needs its id to show the order.
+                (ok) => ok || monoReturn || storage.set(null),
+                (err) => {
+                    if (err.status === 404 || err.status === 403) storage.set(null);
+                    // 401: an account's cart; loaded once its owner signs in.
+                    else if (err.status !== 401) throw err;
+                }
+            );
         };
         // An emailed cart that is gone or already ordered must not cost the visitor their current one.
         const boot = emailedCart
             ? load(emailedCart)
-                  .catch(() => false)
+                  .catch((err) => {
+                      if (err.status === 401 && !storage.get()) storage.set(emailedCart);
+                      return false;
+                  })
                   .then((ok) => (ok ? setIsOpen(true) : loadStored()))
             : Promise.resolve(loadStored());
         boot.catch(() => setError("errors.loadCart")).finally(() => setIsLoading(false));
-    }, [sync]);
+    }, [sync, customer?.id]);
 
     // A guest cart is attributed to whoever cart.customer_id says, so hand it
     // over once the customer signs in.
@@ -187,15 +202,6 @@ const CartProvider = ({ children }) => {
         [mutate, removeItem, trackDelta]
     );
 
-    const clear = useCallback(
-        () =>
-            mutate(async (c) => {
-                await Promise.all((c.items || []).map((i) => sdk.store.cart.deleteLineItem(c.id, i.id)));
-                return sdk.store.cart.retrieve(c.id);
-            }),
-        [mutate]
-    );
-
     const updateCheckoutInfo = useCallback(
         ({ email, shippingAddress, billingAddress }) =>
             mutate((c) =>
@@ -237,7 +243,8 @@ const CartProvider = ({ children }) => {
                 sync({ ...active, payment_collection });
                 return payment_collection;
             } catch (err) {
-                setError("errors.startPayment");
+                // 409: the bank is already handling this cart's payment; checkout finishes that one instead.
+                if (err.status !== 409) setError("errors.startPayment");
                 throw err;
             } finally {
                 setIsUpdating(false);
@@ -258,21 +265,25 @@ const CartProvider = ({ children }) => {
         setIsUpdating(true);
         setError(null);
         try {
-            const active = await ensure();
-            const data = await sdk.client.fetch(`/store/carts/${active.id}/complete-preorder`, { method: "POST" });
+            // The stored id may belong to a cart the bank's webhook has already turned into an order.
+            const id = cartRef.current?.id || storage.get();
+            const data = await sdk.client.fetch(`/store/carts/${id}/complete-preorder`, { method: "POST" });
             if (data.type === "order") {
                 reset();
                 return { order: data.order };
             }
             if (data.cart) sync(data.cart);
-            return { error: data.error?.message || "errors.placeOrder" };
+            const { type, message = "" } = data.error || {};
+            if (type === "payment_pending" || type === "payment_not_started") return { pending: type };
+            if (type === "payment_failed") return { error: "errors.paymentFailed" };
+            return { error: type === "order_failed" || /inventory/i.test(message) ? "errors.outOfStock" : message || "errors.placeOrder" };
         } catch {
             setError("errors.placeOrder");
             return { error: "errors.placeOrder" };
         } finally {
             setIsUpdating(false);
         }
-    }, [ensure, reset, sync]);
+    }, [reset, sync]);
 
     const value = useMemo(() => {
         return {
@@ -292,7 +303,6 @@ const CartProvider = ({ children }) => {
             addItem,
             removeItem,
             setQuantity,
-            clear,
             updateCheckoutInfo,
             setShippingMethod,
             applyPromotion: (code) => promotion(code, "POST"),
@@ -301,7 +311,7 @@ const CartProvider = ({ children }) => {
             complete,
             reset,
         };
-    }, [cart, items, preorderState, isLoading, isUpdating, error, isOpen, addItem, removeItem, setQuantity, clear, updateCheckoutInfo, setShippingMethod, promotion, initiatePayment, complete, reset]);
+    }, [cart, items, preorderState, isLoading, isUpdating, error, isOpen, addItem, removeItem, setQuantity, updateCheckoutInfo, setShippingMethod, promotion, initiatePayment, complete, reset]);
 
     return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 };

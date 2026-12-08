@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router-dom";
 
 import { BASENAME } from "../i18n";
 import { Layout } from "./Layout";
+import { RouteError } from "./RouteError";
 
 const Home = lazy(() => import("../pages/Home"));
 const Catalog = lazy(() => import("../pages/Catalog"));
@@ -17,11 +18,13 @@ const router = createBrowserRouter([
     {
         path: "/",
         element: <Layout />,
+        errorElement: <RouteError />,
         children: [
             { index: true, element: <Home /> },
             { path: "shop", element: <Catalog /> },
             { path: "search", element: <Catalog /> },
             { path: "collection/:slug", element: <Catalog /> },
+            { path: "category/:category", element: <Catalog /> },
             { path: "product/:handle", element: <Product /> },
             { path: "checkout", element: <Checkout /> },
             { path: "order-confirmation", element: <OrderConfirmation /> },

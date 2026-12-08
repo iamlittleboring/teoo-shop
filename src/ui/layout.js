@@ -55,4 +55,15 @@ const Stack = styled.div`
     gap: ${({ $gap = 16 }) => `${$gap}px`};
 `;
 
-export { Container, Display, Heading, Muted, Section, Small, Stack, Title };
+// Read by screen readers, not shown.
+const Hidden = styled.span`
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+`;
+
+export { Container, Display, Heading, Hidden, Muted, Section, Small, Stack, Title };

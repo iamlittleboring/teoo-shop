@@ -1,5 +1,6 @@
 import { Check } from "@phosphor-icons/react";
 import { AnimatePresence } from "motion/react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "../../ui/Button";
@@ -11,11 +12,20 @@ import { StepBox, StepHead, Num, StepBody, Recap } from "./Step.styled";
 const Step = ({ index, current, title, summary, onEdit, children }) => {
     const { t } = useTranslation();
     const state = index < current ? "done" : index === current ? "active" : "todo";
+    // Opening a step moves the keyboard and the screen reader to it; the first one opens with the page.
+    const headRef = useRef(null);
+    const wasActive = useRef(state === "active");
+    useEffect(() => {
+        if (state === "active" && !wasActive.current) headRef.current.focus();
+        wasActive.current = state === "active";
+    }, [state]);
     return (
         <StepBox $active={state === "active"} aria-current={state === "active" ? "step" : undefined}>
             <StepHead $muted={state === "todo"}>
                 <Num $state={state}>{state === "done" ? <Check size={14} weight="bold" /> : index + 1}</Num>
-                <h2>{title}</h2>
+                <h2 ref={headRef} tabIndex={-1}>
+                    {title}
+                </h2>
                 {state === "done" && onEdit && (
                     <Button $variant="ghost" $size="s" onClick={onEdit}>
                         {t("checkout.edit")}

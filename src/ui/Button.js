@@ -91,7 +91,8 @@ export const IconButton = styled.button.attrs({ type: "button" })`
     &:active {
         transform: scale(0.94);
     }
-    &:disabled {
+    &:disabled,
+    &[aria-disabled="true"] {
         opacity: 0.4;
         cursor: not-allowed;
     }

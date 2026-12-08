@@ -1,6 +1,6 @@
 // Writes public/robots.txt and public/sitemap.xml before `vite build`.
-// Products and collections come from the Medusa Store API; if it is unreachable
-// (e.g. a build without the backend running) the sitemap keeps only the static pages.
+// Products, collections and categories come from the Medusa Store API. If it is unreachable, a deploy fails
+// (a sitemap without products would drop them from search) and a local build keeps only the static pages.
 import { writeFileSync } from "node:fs";
 
 import { loadEnv } from "vite";
@@ -19,12 +19,11 @@ if (!site) {
 // Keep in sync with i18n/index.js: Ukrainian has no prefix.
 const LANGS = { uk: "", en: "/en", pl: "/pl" };
 const STATIC = ["/", "/shop", "/terms", "/privacy", "/returns"];
-const PRIVATE = ["/checkout", "/account", "/order-confirmation", "/search"];
 
 const fetchProducts = async () => {
     const all = [];
     for (let offset = 0, count = 1; offset < count; offset += 100) {
-        const res = await fetch(`${backend}/store/products?fields=id,handle,updated_at,*collection&limit=100&offset=${offset}`, {
+        const res = await fetch(`${backend}/store/products?fields=id,handle,updated_at,*collection,*categories&limit=100&offset=${offset}`, {
             headers: { "x-publishable-api-key": env.VITE_MEDUSA_PUBLISHABLE_KEY || "" },
             signal: AbortSignal.timeout(10000),
         });
@@ -41,6 +40,7 @@ let products = [];
 try {
     products = await fetchProducts();
 } catch (err) {
+    if (process.env.CF_PAGES || process.env.CI) throw new Error(`[sitemap] ${backend} is unreachable: ${err.message}`, { cause: err });
     console.warn(`[sitemap] products skipped (${backend}: ${err.message})`);
 }
 
@@ -55,9 +55,11 @@ const entries = (path, lastmod) => {
     return Object.values(LANGS).map((prefix) => `  <url><loc>${localized(prefix, path)}</loc>${mod}${alternates}</url>`);
 };
 const collections = [...new Set(products.map((p) => p.collection?.handle).filter(Boolean))];
+const categories = [...new Set(products.flatMap((p) => p.categories || []).map((c) => c.handle))];
 const urls = [
     ...STATIC.flatMap((p) => entries(p)),
     ...collections.flatMap((h) => entries(`/collection/${h}`)),
+    ...categories.flatMap((h) => entries(`/category/${h}`)),
     ...products.flatMap((p) => entries(`/product/${p.handle || p.id}`, p.updated_at)),
 ];
 
@@ -65,6 +67,6 @@ writeFileSync(
     new URL("sitemap.xml", out),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>\n`
 );
-const disallow = Object.values(LANGS).flatMap((prefix) => PRIVATE.map((p) => `Disallow: ${prefix}${p}`));
-writeFileSync(new URL("robots.txt", out), `User-agent: *\n${disallow.join("\n")}\n\nSitemap: ${site}/sitemap.xml\n`);
+// Nothing is disallowed: crawlers must be able to open private pages to see their noindex.
+writeFileSync(new URL("robots.txt", out), `User-agent: *\nDisallow:\n\nSitemap: ${site}/sitemap.xml\n`);
 console.log(`[sitemap] ${urls.length} URLs (${products.length} products × ${Object.keys(LANGS).length} languages)`);

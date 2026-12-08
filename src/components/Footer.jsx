@@ -21,7 +21,7 @@ const Footer = () => {
             </Subscribe>
             <Top>
                 <div>
-                    <Wordmark>teoo</Wordmark>
+                    <Wordmark>16x16</Wordmark>
                     <p>{t("footer.about")}</p>
                 </div>
                 <div>
@@ -59,7 +59,7 @@ const Footer = () => {
                 </div>
             </Top>
             <Container>
-                <Mark aria-hidden="true">teoo</Mark>
+                <Mark aria-hidden="true">16x16</Mark>
             </Container>
             <Bottom>
                 <span>{t("footer.rights", { year: new Date().getFullYear() })}</span>

@@ -13,11 +13,18 @@ const Drawer = ({ open, onClose, title, side = "right", width = "440px", footer,
     const { t } = useTranslation();
     const reduce = useReducedMotion();
     const panelRef = useRef(null);
+    const closeRef = useRef(onClose);
+    useEffect(() => {
+        closeRef.current = onClose;
+    });
 
+    // Runs only on open/close: callers pass a new onClose on every render, and focus must not move on those.
     useEffect(() => {
         if (!open) return undefined;
         const previous = document.activeElement;
-        const onKey = (event) => event.key === "Escape" && onClose();
+        const root = document.getElementById("root");
+        root.inert = true;
+        const onKey = (event) => event.key === "Escape" && closeRef.current();
         document.addEventListener("keydown", onKey);
         const overflow = document.body.style.overflow;
         document.body.style.overflow = "hidden";
@@ -25,9 +32,10 @@ const Drawer = ({ open, onClose, title, side = "right", width = "440px", footer,
         return () => {
             document.removeEventListener("keydown", onKey);
             document.body.style.overflow = overflow;
+            root.inert = false;
             previous?.focus?.();
         };
-    }, [open, onClose]);
+    }, [open]);
 
     const offset = side === "left" ? "-100%" : "100%";
 

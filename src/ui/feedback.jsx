@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { formatDate, formatPrice } from "../lib/format";
 import { Button } from "./Button";
+import { Hidden } from "./layout";
 
 import { Skeleton, NoticeBox, EmptyBox, PriceBox, Badge } from "./feedback.styled";
 
@@ -36,11 +37,17 @@ const ErrorState = ({ message, onRetry }) => {
 };
 
 const Price = ({ amount, original, currency = "uah" }) => {
-    const { i18n } = useTranslation();
+    const { t, i18n } = useTranslation();
     return (
         <PriceBox $sale={Boolean(original)}>
+            {original && <Hidden>{t("product.priceNow")} </Hidden>}
             <ins>{formatPrice(amount, i18n.language, currency)}</ins>
-            {original && <s>{formatPrice(original, i18n.language, currency)}</s>}
+            {original && (
+                <s>
+                    <Hidden>{t("product.priceWas")} </Hidden>
+                    {formatPrice(original, i18n.language, currency)}
+                </s>
+            )}
         </PriceBox>
     );
 };

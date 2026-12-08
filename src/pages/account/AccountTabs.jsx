@@ -161,7 +161,7 @@ const DeliveryTab = () => {
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState(null);
     const [state, run] = useSubmit();
-    const saveFavorite = (favoriteWarehouse) => updateProfile({ metadata: { ...customer.metadata, favoriteWarehouse } });
+    const saveFavorite = (favoriteWarehouse) => updateProfile({ metadata: { favoriteWarehouse } });
 
     const save = (e) => {
         e.preventDefault();
@@ -231,10 +231,11 @@ const EmailsTab = () => {
         run(async () => {
             const res = await sdk.client.fetch(PREFERENCES_URL, { method: "POST", body: { [topic]: value } });
             setChanged(res.preferences);
+            return res;
         });
     return (
         <Narrow $gap={18}>
-            {state.ok && <Notice tone="success">{t("account.profile.saved")}</Notice>}
+            {state.ok && <Notice tone="success">{t(state.ok.pending ? "account.emails.pending" : "account.profile.saved")}</Notice>}
             {state.error && <Notice tone="error">{t("account.profile.error")}</Notice>}
             {["newsletter", "reminders"].map((topic) => (
                 <Checkbox key={topic} label={t(`account.emails.${topic}`)} checked={Boolean(prefs[topic])} disabled={state.busy} onChange={(e) => change(topic, e.target.checked)} />

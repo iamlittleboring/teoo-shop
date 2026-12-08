@@ -4,6 +4,8 @@ import { sdk } from "./medusa";
 
 // Presale data comes from the preorder module linked to variants. A variant is on
 // presale when status is "enabled" and available_date is still in the future.
+const isLive = (p) => p?.status === "enabled" && new Date(p.available_date).getTime() > Date.now();
+
 const usePreorders = (variantIds) => {
     const key = [...new Set(variantIds.filter(Boolean))].sort().join(",");
     const [state, setState] = useState({ key: "", map: {}, error: false });
@@ -22,13 +24,12 @@ const usePreorders = (variantIds) => {
         }
         Promise.all(batches)
             .then((responses) => {
-                const now = Date.now();
                 const map = {};
                 responses
                     .flatMap((r) => r.variants || [])
                     .forEach((v) => {
                         const p = v.preorder_variant;
-                        if (p?.status === "enabled" && new Date(p.available_date).getTime() > now) map[v.id] = p;
+                        if (isLive(p)) map[v.id] = p;
                     });
                 if (!disposed) setState({ key, map, error: false });
             })
@@ -44,21 +45,17 @@ const usePreorders = (variantIds) => {
     return { preorders: ready ? state.map : {}, isLoading: !ready, error: ready && !!key && state.error };
 };
 
-// Earliest upcoming presale per product.
-const useProductPreorders = (products) => {
-    const ids = useMemo(() => products.flatMap((p) => p.variants.map((v) => v.id)), [products]);
-    const { preorders, isLoading, error } = usePreorders(ids);
-    const byProduct = useMemo(() => {
+// Earliest upcoming presale per product; the data comes with the products themselves.
+const useProductPreorders = (products) =>
+    useMemo(() => {
         const map = new Map();
         products.forEach((p) => {
-            const list = p.variants.map((v) => preorders[v.id]).filter(Boolean);
+            const list = p.variants.map((v) => v.preorder).filter(isLive);
             list.sort((a, b) => new Date(a.available_date) - new Date(b.available_date));
             if (list.length) map.set(p.id, list[0]);
         });
         return map;
-    }, [products, preorders]);
-    return { byProduct, isLoading, error };
-};
+    }, [products]);
 
 // Presale phase: announced with a countdown before starts_at, orderable until available_date (stock arrives).
 const presaleOf = (product, preorder, now = Date.now()) => {

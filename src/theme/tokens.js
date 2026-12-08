@@ -7,7 +7,7 @@ const base = {
     ease: "cubic-bezier(0.16, 1, 0.3, 1)",
     layout: { max: "1440px", gutter: "clamp(16px, 4vw, 48px)", header: "68px" },
     bp: { sm: "640px", md: "768px", lg: "1024px", xl: "1280px" },
-    z: { header: 20, drawer: 40, toast: 50, grain: 60 },
+    z: { header: 20, toast: 30, drawer: 40, grain: 60 },
 };
 
 const light = {
@@ -20,7 +20,7 @@ const light = {
         text: "#121214",
         muted: "#5c5c61",
         line: "rgba(18, 18, 20, 0.12)",
-        lineStrong: "rgba(18, 18, 20, 0.28)",
+        lineStrong: "rgba(18, 18, 20, 0.54)",
         accent: "#2f3fe0",
         accentText: "#fafaf9",
         inverse: "#121214",
@@ -45,7 +45,7 @@ const dark = {
         text: "#ededea",
         muted: "#9b9ba1",
         line: "rgba(237, 237, 234, 0.12)",
-        lineStrong: "rgba(237, 237, 234, 0.3)",
+        lineStrong: "rgba(237, 237, 234, 0.42)",
         accent: "#8c98ff",
         accentText: "#0f0f11",
         inverse: "#ededea",

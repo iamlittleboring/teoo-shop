@@ -37,7 +37,7 @@ const readStored = () => {
         return null;
     }
 };
-const store = (lang) => {
+const rememberLanguage = (lang) => {
     try {
         localStorage.setItem(STORAGE_KEY, lang);
     } catch {
@@ -52,7 +52,8 @@ const unprefixed = pathname.slice(prefixOf(LANG).length) || "/";
 
 // Only an explicit earlier choice redirects; crawlers keep no storage, so they always get the URL's language.
 const stored = readStored();
-if (LANG === DEFAULT_LANG && stored && stored !== DEFAULT_LANG && codes.includes(stored)) {
+const isRedirecting = LANG === DEFAULT_LANG && Boolean(stored) && stored !== DEFAULT_LANG && codes.includes(stored);
+if (isRedirecting) {
     window.location.replace(localizedPath(stored, unprefixed) + search + hash);
 }
 
@@ -65,13 +66,5 @@ i18n.use(initReactI18next).init({
 document.documentElement.lang = LANG;
 sdk.setLocale(MEDUSA_LOCALES[LANG]);
 
-// The router's basename is fixed per page load, so switching reloads at the same page in the other language.
-const switchLanguage = (lang) => {
-    if (lang === LANG || !codes.includes(lang)) return;
-    store(lang);
-    const current = window.location.pathname.slice(prefixOf(LANG).length) || "/";
-    window.location.assign(localizedPath(lang, current) + window.location.search + window.location.hash);
-};
-
-export { BASENAME, LANG, LANGUAGES, localizedPath, switchLanguage };
+export { BASENAME, isRedirecting, LANG, LANGUAGES, localizedPath, rememberLanguage };
 export default i18n;

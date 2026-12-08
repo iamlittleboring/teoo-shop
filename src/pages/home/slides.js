@@ -17,7 +17,7 @@ const inkFor = (bg) => {
         const c = parseInt(bg.slice(i, i + 2), 16) / 255;
         return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
     });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.35 ? "#151517" : "#f2f2ee";
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#151517" : "#f2f2ee";
 };
 
 // Colours and copy of a slide as set on the admin "Slider" page; presets cycle when no theme is chosen.
@@ -69,7 +69,7 @@ const groupSlide = (config, products, index) => {
         name: look.title || group.name,
         images: items.filter((p) => p.image).slice(0, 3).map((p) => p.image),
         label: "",
-        to: `/shop?${isCollection ? "collection" : "category"}=${encodeURIComponent(group.handle)}`,
+        to: `/${isCollection ? "collection" : "category"}/${encodeURIComponent(group.handle)}`,
     };
 };
 

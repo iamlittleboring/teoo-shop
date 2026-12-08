@@ -31,7 +31,8 @@ export const SearchForm = styled.form`
         }
     }
     &:focus-within {
-        border-color: ${({ theme }) => theme.color.text};
+        border-color: ${({ theme }) => theme.color.accent};
+        box-shadow: 0 1px 0 ${({ theme }) => theme.color.accent};
     }
 `;
 
@@ -65,7 +66,7 @@ export const Chip = styled.button`
     flex: none;
     height: 36px;
     padding: 0 14px;
-    border: 1px solid ${({ theme }) => theme.color.line};
+    border: 1px solid ${({ theme }) => theme.color.lineStrong};
     border-radius: 999px;
     background: transparent;
     font-size: 0.875rem;

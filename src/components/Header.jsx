@@ -58,10 +58,10 @@ const Header = () => {
                         <List size={22} />
                     </IconButton>
                 </Left>
-                <Logo to="/" aria-label="teoo">
-                    teoo
+                <Logo to="/">
+                    16x16
                 </Logo>
-                <Nav aria-label="Main">
+                <Nav aria-label={t("nav.menu")}>
                     <NavLink to="/shop" end>
                         {t("nav.shop")}
                     </NavLink>

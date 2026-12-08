@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,8 @@ import { CtaIcon, HeroButton, Stage, StageInner, Bar, Eyebrow, Main, Copy, Label
    ========================================================= */
 
 const SLIDE_INTERVAL = 9000;
+// The third photo is shown from 1024px (see Hero.styled.js), so smaller screens don't download it.
+const pieces = window.matchMedia("(min-width: 1024px)").matches ? 3 : 2;
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -158,10 +160,11 @@ export const Hero = ({ slides, onExpire }) => {
     const reduce = useReducedMotion();
     const [[index, dir], setPos] = useState([0, 1]);
     const [paused, setPaused] = useState(false);
+    const [stopped, setStopped] = useState(false);
     const count = slides.length;
     const i = index % count;
     const slide = slides[i];
-    const autoplay = !reduce && !paused && count > 1;
+    const autoplay = !reduce && !paused && !stopped && count > 1;
 
     const go = useCallback((step) => setPos(([n]) => [(n + step + count) % count, step]), [count]);
 
@@ -176,6 +179,7 @@ export const Hero = ({ slides, onExpire }) => {
     return (
         <Stage
             aria-roledescription="carousel"
+            aria-label={t("home.heroEyebrow")}
             style={{ "--ink": slide.look.ink, "--bg": slide.look.bg }}
             initial={false}
             animate={{ backgroundColor: slide.look.bg }}
@@ -187,7 +191,7 @@ export const Hero = ({ slides, onExpire }) => {
         >
             <Decor aria-hidden="true">
                 <AnimatePresence initial={false}>
-                    {slide.images.map((src, n) => (
+                    {slide.images.slice(0, pieces).map((src, n) => (
                         <Piece
                             key={`${slide.key}-${n}`}
                             data-slot={n}
@@ -225,7 +229,7 @@ export const Hero = ({ slides, onExpire }) => {
                             animate="center"
                             exit="exit"
                             transition={{ duration: 0.55, ease: EASE }}
-                            aria-live="polite"
+                            aria-live={autoplay ? "off" : "polite"}
                         >
                             <Slide slide={slide} index={i} onExpire={onExpire} />
                         </Copy>
@@ -255,6 +259,11 @@ export const Hero = ({ slides, onExpire }) => {
                             <span>
                                 <b>{pad(i + 1)}</b> / {pad(count)}
                             </span>
+                            {!reduce && (
+                                <Arrow aria-label={t(stopped ? "home.play" : "home.pause")} onClick={() => setStopped((s) => !s)}>
+                                    {stopped ? <Play size={18} weight="fill" /> : <Pause size={18} weight="fill" />}
+                                </Arrow>
+                            )}
                             <Arrow aria-label={t("home.prev")} onClick={() => go(-1)}>
                                 <ArrowLeft size={20} />
                             </Arrow>

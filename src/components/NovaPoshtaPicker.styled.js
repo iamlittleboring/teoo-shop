@@ -1,18 +1,15 @@
 import styled from "styled-components";
 
 export const Combo = styled.div`
-    position: relative;
+    p:not(:empty) {
+        margin-top: 6px;
+    }
 `;
 
 export const Options = styled.ul`
-    position: absolute;
-    z-index: 5;
-    left: 0;
-    right: 0;
-    top: calc(100% + 4px);
     max-height: 260px;
     overflow-y: auto;
-    margin: 0;
+    margin: 4px 0 0;
     padding: 4px 0;
     list-style: none;
     background: ${({ theme }) => theme.color.elevated};
@@ -27,12 +24,7 @@ export const Options = styled.ul`
         &:hover,
         &:focus-visible {
             background: ${({ theme }) => theme.color.surface};
-            outline: none;
+            outline-offset: -2px;
         }
-    }
-    li[data-info] {
-        padding: 10px 16px;
-        color: ${({ theme }) => theme.color.muted};
-        font-size: 0.875rem;
     }
 `;
