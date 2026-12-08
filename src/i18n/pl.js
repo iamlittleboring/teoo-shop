@@ -37,7 +37,7 @@ export default {
         viewProduct: "Zobacz",
         panText: "Rzeczy, które właśnie trafiły do sklepu.",
         finaleText: "Cała kolekcja w jednym miejscu.",
-        marquee: ["Dostawa Nova Poshta", "Płatność przy odbiorze", "14 dni na zwrot", "Ukrposhta w całej Ukrainie"],
+        marquee: ["Dostawa Nova Poshta", "Płatność przy odbiorze", "14 dni na zwrot", "Dostawa w całej Ukrainie"],
         featured: "Polecane",
     },
     catalog: {
@@ -48,6 +48,8 @@ export default {
         filters: "Filtry",
         categories: "Kategorie",
         collections: "Kolekcje",
+        types: "Typy",
+        sizes: "Rozmiary",
         all: "Wszystko",
         price: "Cena, UAH",
         priceFrom: "Od",
@@ -74,7 +76,7 @@ export default {
         description: "Opis",
         sizeChart: "Tabela rozmiarów",
         delivery: "Dostawa i płatność",
-        deliveryText: "Nova Poshta: oddział, paczkomat lub kurier. Ukrposhta. Płatność kartą, przez mono lub przy odbiorze.",
+        deliveryText: "Nova Poshta: oddział, paczkomat lub kurier. Płatność kartą, przez mono lub przy odbiorze.",
         returns: "Zwroty",
         returnsText: "14 dni na zwrot lub wymianę nienoszonych rzeczy.",
         related: "Może Ci się spodobać",
@@ -104,7 +106,7 @@ export default {
         continue: "Dalej",
         back: "Wstecz",
         edit: "Zmień",
-        carriers: { novaPoshta: "Nova Poshta", ukrposhta: "Ukrposhta", standard: "Inna dostawa" },
+        carriers: { novaPoshta: "Nova Poshta", standard: "Inna dostawa" },
         free: "Za darmo",
         np: {
             city: "Miasto",
@@ -123,7 +125,6 @@ export default {
             loadError: "Nie udało się wczytać oddziałów.",
             favorite: "Zapisany oddział",
         },
-        ukrposhta: { warehouse: "Kod pocztowy lub numer oddziału Ukrposhta", placeholder: "01001" },
         courierNote: "Uwagi dla kuriera",
         courierNotePlaceholder: "Klatka, piętro, domofon",
         providers: {
@@ -174,6 +175,7 @@ export default {
         account: "Moje zamówienia",
     },
     account: {
+        checkoutLogin: "Zaloguj się lub załóż konto, aby złożyć zamówienie. Koszyk zostanie zachowany.",
         title: "Konto",
         login: "Logowanie",
         register: "Rejestracja",
@@ -262,6 +264,7 @@ export default {
         emails: {
             newsletter: "Nowości i nowe kolekcje",
             reminders: "Przypomnienia o porzuconym koszyku",
+            optIn: "Przypominaj mi mailowo o porzuconym koszyku",
             note: "Maile o zamówieniach i bezpieczeństwie konta wysyłamy zawsze.",
             loadError: "Nie udało się wczytać ustawień",
         },
@@ -299,6 +302,14 @@ export default {
         promo: "Ten kod nie działa",
     },
     footer: {
+        newsletter: {
+            title: "Nowości teoo",
+            text: "Nowe kolekcje i przedsprzedaże. Bez spamu.",
+            placeholder: "Twój email",
+            submit: "Zapisz się",
+            done: "Prawie gotowe: potwierdź subskrypcję w wysłanej wiadomości.",
+            error: "Nie udało się zapisać. Spróbuj ponownie.",
+        },
         about: "teoo. Ubrania na co dzień.",
         shop: "Sklep",
         help: "Pomoc",
@@ -316,7 +327,7 @@ export default {
     },
     seo: {
         title: "teoo — ubrania na co dzień",
-        description: "teoo to sklep internetowy z ubraniami na co dzień. Dostawa na terenie Ukrainy przez Nova Poshta i Ukrposhta.",
+        description: "teoo to sklep internetowy z ubraniami na co dzień. Dostawa na terenie Ukrainy przez Nova Poshta.",
     },
     legal: { ukOnly: "Dokumenty prawne są dostępne wyłącznie po ukraińsku, ponieważ podlegają prawu Ukrainy." },
     notFound: { title: "Nie znaleziono strony", text: "Link mógł się zdezaktualizować.", cta: "Na stronę główną" },

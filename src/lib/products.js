@@ -8,12 +8,13 @@ const LIST_FIELDS = [
     "*variants",
     "*variants.prices",
     "*variants.calculated_price",
+    "*variants.options",
     "+variants.inventory_quantity",
     "+variants.manage_inventory",
     "+thumbnail",
     "+metadata",
 ].join(",");
-const DETAIL_FIELDS = `${LIST_FIELDS},*options,*variants.options`;
+const DETAIL_FIELDS = `${LIST_FIELDS},*options`;
 
 const mapVariant = (variant) => {
     // A "Sale" price list drops calculated_amount below original_amount.
@@ -28,6 +29,8 @@ const mapVariant = (variant) => {
         options: (variant.options || []).map((o) => ({ title: o.option?.title, value: o.value })),
     };
 };
+
+const isSizeOption = (title) => /розмір|размер|size|rozmiar/i.test(title);
 
 const mapProduct = (product) => {
     const variants = product.variants.map(mapVariant);
@@ -48,6 +51,7 @@ const mapProduct = (product) => {
         createdAt: product.created_at,
         categories: product.categories,
         collection: product.collection && { ...product.collection, name: product.collection.title },
+        type: product.type?.value || "",
         metadata: product.metadata || {},
         // Admin metadata `size_chart` on the product or one of its categories, e.g.
         // "Розмір | Груди, см; S | 96; M | 102": rows split by ";" or new lines, cells by "|", first row is the header.
@@ -123,4 +127,4 @@ const pickVariant = (variants, selected) => {
 
 const isColorOption = (title) => /колір|цвет|color|kolor/i.test(title);
 
-export { getCatalog, getProduct, productPath, isColorOption, matchesOption, pickVariant, searchProducts };
+export { getCatalog, getProduct, productPath, isColorOption, isSizeOption, matchesOption, pickVariant, searchProducts };

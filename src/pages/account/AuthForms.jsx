@@ -1,6 +1,7 @@
 import { GoogleLogo } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../../lib/auth";
 import { useTurnstile } from "../../lib/turnstile";
@@ -8,7 +9,7 @@ import { sdk } from "../../lib/medusa";
 import { useSubmit } from "../../lib/useAsync";
 import { Button } from "../../ui/Button";
 import { Notice } from "../../ui/feedback";
-import { Field, Grid2, Input, PasswordInput } from "../../ui/form";
+import { Checkbox, Field, Grid2, Input, PasswordInput } from "../../ui/form";
 import { Muted, Stack } from "../../ui/layout";
 
 import { Divider, Switch, SwitchButton } from "./AuthForms.styled";
@@ -23,14 +24,22 @@ const authError = (t, err, mode) => {
 // Returns the i18n key suffix of the problem, or null when the new password is fine.
 const passwordProblem = ({ password, repeat }) => (password.length < 8 ? "short" : password !== repeat ? "mismatch" : null);
 
+// Where to go after signing in, kept across the Google redirect.
+const NEXT_KEY = "teoo-login-next";
+
 const GoogleButton = () => {
     const { t } = useTranslation();
     const { loginWithGoogle } = useAuth();
+    const [params] = useSearchParams();
     const [state, run] = useSubmit();
+    const start = () => {
+        sessionStorage.setItem(NEXT_KEY, params.get("next") || "");
+        run(loginWithGoogle);
+    };
     return (
         <>
             {state.error && <Notice tone="error">{t("account.googleError")}</Notice>}
-            <Button $variant="outline" $block disabled={state.busy} onClick={() => run(loginWithGoogle)}>
+            <Button $variant="outline" $block disabled={state.busy} onClick={start}>
                 <GoogleLogo size={18} weight="bold" /> {t("account.google")}
             </Button>
         </>
@@ -78,7 +87,7 @@ const LoginForm = ({ onSwitch }) => {
 const RegisterForm = ({ onSwitch }) => {
     const { t } = useTranslation();
     const { register } = useAuth();
-    const [form, setForm] = useState({ first_name: "", last_name: "", email: "", password: "", repeat: "" });
+    const [form, setForm] = useState({ first_name: "", last_name: "", email: "", password: "", repeat: "", reminders: false });
     const [state, run, setState] = useSubmit();
     const captcha = useTurnstile("register");
     const submit = (e) => {
@@ -110,6 +119,7 @@ const RegisterForm = ({ onSwitch }) => {
                     <Field label={t("account.repeatPassword")}>
                         {(p) => <PasswordInput {...p} autoComplete="new-password" required value={form.repeat} onChange={(e) => setForm({ ...form, repeat: e.target.value })} />}
                     </Field>
+                    <Checkbox label={t("account.emails.optIn")} checked={form.reminders} onChange={(e) => setForm({ ...form, reminders: e.target.checked })} />
                     {captcha.widget}
                     <Button type="submit" $block disabled={state.busy || !captcha.ready}>
                         {t("account.submitRegister")}
@@ -196,4 +206,4 @@ const ResetConfirmForm = ({ email, token, onDone }) => {
     );
 };
 
-export { LoginForm, RegisterForm, ResetConfirmForm, ResetForm };
+export { NEXT_KEY, LoginForm, RegisterForm, ResetConfirmForm, ResetForm };

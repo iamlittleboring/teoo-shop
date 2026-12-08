@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
 import { NovaPoshtaPicker } from "../components/NovaPoshtaPicker";
 import { trackItems } from "../lib/analytics";
@@ -22,18 +22,18 @@ const MONO_PROVIDER = "pp_plata-by-mono_default";
 const COD_PROVIDER = "pp_cash-on-delivery_default";
 const PROVIDER_KEYS = { pp_system_default: "system", [MONO_PROVIDER]: "mono", [COD_PROVIDER]: "cod" };
 const NP_LOCATION_TYPES = { "np-warehouse": "warehouse", "np-postomat": "postomat", "np-courier": "courier" };
-const CARRIER_ORDER = ["novaPoshta", "ukrposhta", "standard"];
+const CARRIER_ORDER = ["novaPoshta", "standard"];
 
 const carrierOf = (option) => {
     const code = option?.type?.code || "";
-    return code.startsWith("np-") ? "novaPoshta" : code.startsWith("ukrposhta-") ? "ukrposhta" : "standard";
+    return code.startsWith("np-") ? "novaPoshta" : "standard";
 };
 
 const CheckoutPage = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [params] = useSearchParams();
-    const { customer, isAuthenticated, updateProfile } = useAuth();
+    const { customer, isAuthenticated, isLoading: authLoading, updateProfile } = useAuth();
     const favorite = customer?.metadata?.favoriteWarehouse || null;
     const { cart, items, currency, isLoading, updateCheckoutInfo, setShippingMethod, initiatePayment, complete, preordersLoading, preordersError } = useCart();
 
@@ -51,7 +51,6 @@ const CheckoutPage = () => {
     const [shippingOptions, setShippingOptions] = useState(null);
     const [optionId, setOptionId] = useState("");
     const [npData, setNpData] = useState(null);
-    const [ukrNumber, setUkrNumber] = useState("");
     const [courierNote, setCourierNote] = useState("");
     const [providers, setProviders] = useState(null);
     const [providerId, setProviderId] = useState("");
@@ -71,11 +70,14 @@ const CheckoutPage = () => {
         let cancelled = false;
         sdk.store.fulfillment
             .listCartOptions({ cart_id: cart.id })
-            .then(({ shipping_options: options = [] }) => {
+            .then(({ shipping_options: all = [] }) => {
                 if (cancelled) return;
+                // Ukrposhta is no longer offered; this also covers the time until its option is deleted in the admin.
+                const options = all.filter((o) => !o.type?.code?.startsWith("ukrposhta-"));
                 setShippingOptions(options);
                 const fav = favorite ? options.find((o) => o.type?.code === "np-warehouse")?.id : null;
-                setOptionId(cart.shipping_methods?.[0]?.shipping_option_id || fav || options[0]?.id || "");
+                const saved = cart.shipping_methods?.[0]?.shipping_option_id;
+                setOptionId(options.find((o) => o.id === saved)?.id || fav || options[0]?.id || "");
             })
             .catch(() => !cancelled && setError(t("checkout.errors.shipping")));
         return () => {
@@ -107,8 +109,7 @@ const CheckoutPage = () => {
     const option = shippingOptions?.find((o) => o.id === optionId);
     const code = option?.type?.code;
     const npType = NP_LOCATION_TYPES[code];
-    const needsUkr = code === "ukrposhta-warehouse";
-    const shippingReady = Boolean(optionId) && (!npType || Boolean(npData)) && (!needsUkr || Boolean(ukrNumber.trim()));
+    const shippingReady = Boolean(optionId) && (!npType || Boolean(npData));
 
     const grouped = useMemo(() => {
         const g = {};
@@ -135,7 +136,7 @@ const CheckoutPage = () => {
                     country_code: "ua",
                 },
             });
-            if (isAuthenticated && saveContact) {
+            if (saveContact) {
                 await updateProfile({ first_name: contact.first_name, last_name: contact.last_name, phone: contact.phone }).catch(() => {});
             }
             setShippingOptions(null);
@@ -154,9 +155,7 @@ const CheckoutPage = () => {
         setError(null);
         const data = npType
             ? { ...npData, ...(code === "np-courier" && courierNote.trim() ? { courierNote: courierNote.trim() } : {}) }
-            : needsUkr
-              ? { ukrposhtaWarehouseNumber: ukrNumber.trim() }
-              : undefined;
+            : undefined;
         try {
             await setShippingMethod(optionId, data);
             trackItems("add_shipping_info", items, { currency, shipping_tier: option?.name || code });
@@ -203,15 +202,15 @@ const CheckoutPage = () => {
     const handledReturn = useRef(false);
     const monoReturn = params.get("mono_return") === "1";
     useEffect(() => {
-        if (handledReturn.current || !monoReturn || !cart?.payment_collection?.payment_sessions?.length) return;
+        if (handledReturn.current || !monoReturn || !isAuthenticated || !cart?.payment_collection?.payment_sessions?.length) return;
         handledReturn.current = true;
         setStep(3);
         setProviderId(cart.payment_collection.payment_sessions[0].provider_id);
         placeOrder();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [monoReturn, cart?.payment_collection]);
+    }, [monoReturn, isAuthenticated, cart?.payment_collection]);
 
-    if (isLoading) {
+    if (isLoading || authLoading) {
         return (
             <Page>
                 <Seo title={t("checkout.title")} noindex />
@@ -234,10 +233,13 @@ const CheckoutPage = () => {
         );
     }
 
+    // Orders need an account; the backend refuses to start a payment without one too.
+    if (!isAuthenticated) return <Navigate to="/account?next=checkout" replace />;
+
     const method = cart?.shipping_methods?.[0];
     // The default cart response omits shipping method data, so keep what was sent.
     const methodData = { ...(sentShippingData || {}), ...(method?.data || {}) };
-    const locationText = methodData.npWarehouseDescription || methodData.npWarehouseNumber || methodData.ukrposhtaWarehouseNumber || methodData.deliveryAddress;
+    const locationText = methodData.npWarehouseDescription || methodData.npWarehouseNumber || methodData.deliveryAddress;
     const providerName = (id) => (PROVIDER_KEYS[id] ? t(`checkout.providers.${PROVIDER_KEYS[id]}`) : id);
     const shippingName = method?.name || shippingOptions?.find((o) => o.id === method?.shipping_option_id)?.name || option?.name;
 
@@ -275,7 +277,7 @@ const CheckoutPage = () => {
                                 <Field label={t("checkout.fields.phone")} hint={t("checkout.phoneHint")}>
                                     {(p) => <Input {...p} type="tel" required autoComplete="tel" placeholder="+380" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />}
                                 </Field>
-                                {isAuthenticated && <Checkbox label={t("checkout.saveContact")} checked={saveContact} onChange={(e) => setSaveContact(e.target.checked)} />}
+                                <Checkbox label={t("checkout.saveContact")} checked={saveContact} onChange={(e) => setSaveContact(e.target.checked)} />
                                 <div>
                                     <Button type="submit" disabled={busy}>
                                         {t("checkout.continue")}
@@ -312,7 +314,6 @@ const CheckoutPage = () => {
                                                         onChange={() => {
                                                             setOptionId(o.id);
                                                             setNpData(null);
-                                                            setUkrNumber("");
                                                             setCourierNote("");
                                                         }}
                                                         title={o.name}
@@ -327,11 +328,6 @@ const CheckoutPage = () => {
                                                                 note={courierNote}
                                                                 onNoteChange={setCourierNote}
                                                             />
-                                                        )}
-                                                        {o.type?.code === "ukrposhta-warehouse" && (
-                                                            <Field label={t("checkout.ukrposhta.warehouse")}>
-                                                                {(p) => <Input {...p} value={ukrNumber} placeholder={t("checkout.ukrposhta.placeholder")} onChange={(e) => setUkrNumber(e.target.value)} />}
-                                                            </Field>
                                                         )}
                                                     </Choice>
                                                 );

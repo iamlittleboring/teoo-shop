@@ -3,14 +3,22 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { openConsent } from "../lib/analytics";
-import { Container } from "../ui/layout";
+import { Container, Heading } from "../ui/layout";
+import { NewsletterForm } from "./NewsletterForm";
 
-import { Wrap, Top, Mark, Bottom, Wordmark, Powered } from "./Footer.styled";
+import { Wrap, Subscribe, Top, Mark, Bottom, Wordmark, Powered } from "./Footer.styled";
 
 const Footer = () => {
     const { t } = useTranslation();
     return (
         <Wrap>
+            <Subscribe>
+                <div>
+                    <Heading>{t("footer.newsletter.title")}</Heading>
+                    <p>{t("footer.newsletter.text")}</p>
+                </div>
+                <NewsletterForm />
+            </Subscribe>
             <Top>
                 <div>
                     <Wordmark>teoo</Wordmark>

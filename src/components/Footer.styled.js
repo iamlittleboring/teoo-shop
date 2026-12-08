@@ -6,6 +6,20 @@ export const Wrap = styled.footer`
     border-top: 1px solid ${({ theme }) => theme.color.line};
 `;
 
+export const Subscribe = styled(Container)`
+    display: grid;
+    gap: 24px;
+    padding-top: 56px;
+    @media (min-width: 768px) {
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+    }
+    p {
+        color: ${({ theme }) => theme.color.muted};
+        margin-top: 8px;
+    }
+`;
+
 export const Top = styled(Container)`
     display: grid;
     gap: 40px;

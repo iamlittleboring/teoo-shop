@@ -129,3 +129,25 @@ export const FilterLabel = styled.p`
 export const PriceRange = styled(Grid2)`
     grid-template-columns: 1fr 1fr;
 `;
+
+export const Filters = styled.div`
+    display: grid;
+    gap: 12px;
+    &:empty {
+        display: none;
+    }
+`;
+
+export const FilterGroup = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    > span {
+        flex: none;
+        width: 72px;
+    }
+    > div {
+        min-width: 0;
+    }
+`;

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../lib/auth";
 import { sdk } from "../lib/medusa";
@@ -9,7 +9,7 @@ import { Seo } from "../lib/seo";
 import { Notice, Skeleton } from "../ui/feedback";
 import { EASE, MaskLines, Page } from "../ui/motion";
 import { TABS } from "./account/AccountTabs";
-import { LoginForm, RegisterForm, ResetConfirmForm, ResetForm } from "./account/AuthForms";
+import { NEXT_KEY, LoginForm, RegisterForm, ResetConfirmForm, ResetForm } from "./account/AuthForms";
 
 import { AuthWrap, Card, Tabs, Shell, FlowNotice, AccountTitle, ViewTitle } from "./Account.styled";
 
@@ -34,6 +34,8 @@ const AccountPage = () => {
     const [flowStatus, setFlowStatus] = useState(() =>
         flow.type === "verify" ? { tone: "info", text: t("account.verify.pending") } : flow.type === "google" ? { tone: "info", text: t("account.googlePending") } : null
     );
+    // Checkout sends guests here; the Google round trip drops the query, so GoogleButton keeps it in sessionStorage.
+    const [toCheckout] = useState(() => (params.get("next") || (flow.type === "google" && sessionStorage.getItem(NEXT_KEY))) === "checkout");
     const handled = useRef(false);
 
     const clearFlowParams = () => {
@@ -71,6 +73,8 @@ const AccountPage = () => {
             </Page>
         );
     }
+
+    if (customer && toCheckout) return <Navigate to="/checkout" replace />;
 
     if (customer) {
         const tab = TABS[params.get("tab")] ? params.get("tab") : "orders";
@@ -123,6 +127,7 @@ const AccountPage = () => {
                 <AnimatePresence mode="wait">
                     <Card key={view} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.45, ease: EASE }}>
                         {flowStatus && <Notice tone={flowStatus.tone}>{flowStatus.text}</Notice>}
+                        {toCheckout && !flowStatus && <Notice>{t("account.checkoutLogin")}</Notice>}
                         {view === "login" && <LoginForm onSwitch={setView} />}
                         {view === "register" && <RegisterForm onSwitch={setView} />}
                         {view === "reset" && <ResetForm onSwitch={setView} />}

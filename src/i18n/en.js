@@ -37,7 +37,7 @@ export default {
         viewProduct: "View",
         panText: "Pieces that just landed in the shop.",
         finaleText: "The whole collection in one place.",
-        marquee: ["Nova Poshta delivery", "Pay on delivery", "14 days to return", "Ukrposhta across Ukraine"],
+        marquee: ["Nova Poshta delivery", "Pay on delivery", "14 days to return", "Delivery across Ukraine"],
         featured: "Featured",
     },
     catalog: {
@@ -48,6 +48,8 @@ export default {
         filters: "Filters",
         categories: "Categories",
         collections: "Collections",
+        types: "Types",
+        sizes: "Sizes",
         all: "All",
         price: "Price, UAH",
         priceFrom: "From",
@@ -74,7 +76,7 @@ export default {
         description: "Description",
         sizeChart: "Size chart",
         delivery: "Delivery and payment",
-        deliveryText: "Nova Poshta: branch, parcel locker or courier. Ukrposhta. Pay by card, with mono or on delivery.",
+        deliveryText: "Nova Poshta: branch, parcel locker or courier. Pay by card, with mono or on delivery.",
         returns: "Returns",
         returnsText: "14 days to return or exchange unworn items.",
         related: "You may also like",
@@ -104,7 +106,7 @@ export default {
         continue: "Continue",
         back: "Back",
         edit: "Edit",
-        carriers: { novaPoshta: "Nova Poshta", ukrposhta: "Ukrposhta", standard: "Other delivery" },
+        carriers: { novaPoshta: "Nova Poshta", standard: "Other delivery" },
         free: "Free",
         np: {
             city: "City",
@@ -123,7 +125,6 @@ export default {
             loadError: "Could not load the branches.",
             favorite: "Saved branch",
         },
-        ukrposhta: { warehouse: "Ukrposhta postcode or branch number", placeholder: "01001" },
         courierNote: "Note for the courier",
         courierNotePlaceholder: "Entrance, floor, intercom",
         providers: {
@@ -174,6 +175,7 @@ export default {
         account: "My orders",
     },
     account: {
+        checkoutLogin: "Sign in or create an account to place your order. Your cart will be kept.",
         title: "Account",
         login: "Sign in",
         register: "Create account",
@@ -262,6 +264,7 @@ export default {
         emails: {
             newsletter: "News and new collections",
             reminders: "Abandoned bag reminders",
+            optIn: "Email me about items left in my bag",
             note: "Order and account security emails are always sent.",
             loadError: "Could not load preferences",
         },
@@ -299,6 +302,14 @@ export default {
         promo: "This promo code does not apply",
     },
     footer: {
+        newsletter: {
+            title: "teoo news",
+            text: "New collections and presales. No spam.",
+            placeholder: "Your email",
+            submit: "Subscribe",
+            done: "Almost done: confirm your subscription in the email we sent.",
+            error: "Could not subscribe. Please try again.",
+        },
         about: "teoo. Everyday clothing.",
         shop: "Shop",
         help: "Help",
@@ -316,7 +327,7 @@ export default {
     },
     seo: {
         title: "teoo — everyday clothing",
-        description: "teoo is an online store of everyday clothing. Delivery across Ukraine with Nova Poshta and Ukrposhta.",
+        description: "teoo is an online store of everyday clothing. Delivery across Ukraine with Nova Poshta.",
     },
     legal: { ukOnly: "Legal documents are available in Ukrainian only, as they are governed by Ukrainian law." },
     notFound: { title: "Page not found", text: "The link may be out of date.", cta: "Go home" },

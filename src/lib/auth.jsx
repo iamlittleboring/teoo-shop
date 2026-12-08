@@ -52,11 +52,13 @@ const AuthProvider = ({ children }) => {
     );
 
     const register = useCallback(
-        async ({ email, password, first_name, last_name, turnstile_token }) => {
+        async ({ email, password, first_name, last_name, reminders, turnstile_token }) => {
             await sdk.auth.register("customer", "emailpass", { email, password, turnstile_token });
             await sdk.store.customer.create({ email, first_name, last_name });
             // A refresh puts the new customer into the token; a second login would need a second captcha.
             await sdk.auth.refresh();
+            // The account already exists here, so a failed opt-in must not look like a failed sign-up.
+            if (reminders) await sdk.client.fetch("/store/customers/me/email-preferences", { method: "POST", body: { reminders: true } }).catch(() => {});
             return refreshCustomer();
         },
         [refreshCustomer]

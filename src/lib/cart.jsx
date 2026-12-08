@@ -26,6 +26,10 @@ const storage = {
     },
 };
 
+// The abandoned-cart email links to /#cart=<id>. Taken out of the URL before analytics can see it.
+const emailedCart = new URLSearchParams(window.location.hash.slice(1)).get("cart");
+if (emailedCart) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+
 // Selected options are stored in line item metadata when the item is added.
 const mapItem = (item) => ({
     id: item.id,
@@ -83,13 +87,22 @@ const CartProvider = ({ children }) => {
     }, [create, sync]);
 
     useEffect(() => {
-        const stored = storage.get();
-        const boot = stored
-            ? sdk.store.cart
-                  .retrieve(stored)
-                  .then(({ cart: existing }) => (existing.completed_at ? (storage.set(null), null) : sync(existing)))
-                  .catch(() => storage.set(null))
-            : Promise.resolve();
+        const load = (id) =>
+            sdk.store.cart.retrieve(id).then(({ cart: existing }) => {
+                if (existing.completed_at) return false;
+                sync(existing);
+                return true;
+            });
+        const loadStored = () => {
+            const stored = storage.get();
+            return stored && load(stored).then((ok) => ok || storage.set(null)).catch(() => storage.set(null));
+        };
+        // An emailed cart that is gone or already ordered must not cost the visitor their current one.
+        const boot = emailedCart
+            ? load(emailedCart)
+                  .catch(() => false)
+                  .then((ok) => (ok ? setIsOpen(true) : loadStored()))
+            : Promise.resolve(loadStored());
         boot.catch(() => setError("errors.loadCart")).finally(() => setIsLoading(false));
     }, [sync]);
 

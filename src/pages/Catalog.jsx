@@ -7,7 +7,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { Drawer } from "../components/Drawer";
 import { ProductGrid } from "../components/ProductCard";
 import { useProductPreorders } from "../lib/preorders";
-import { getCatalog, searchProducts } from "../lib/products";
+import { getCatalog, isSizeOption, searchProducts } from "../lib/products";
 import { useAsync } from "../lib/useAsync";
 import { Button } from "../ui/Button";
 import { EmptyState, ErrorState, Notice } from "../ui/feedback";
@@ -16,11 +16,19 @@ import { Container, Display, Small, Stack } from "../ui/layout";
 import { MaskLines, Page } from "../ui/motion";
 import { Seo } from "../lib/seo";
 
-import { Head, SearchForm, Toolbar, Chips, Chip, SortSelect, Active, FilterFoot, FilterBody, FilterLabel, PriceRange } from "./Catalog.styled";
+import { Head, SearchForm, Toolbar, Chips, Chip, SortSelect, Active, FilterFoot, FilterBody, FilterLabel, PriceRange, Filters, FilterGroup } from "./Catalog.styled";
 
 const SORTS = ["featured", "new", "priceAsc", "priceDesc", "name"];
 
-const applyFilters = (list, { category, collection, min, max, stock, presale, sort, q, local, presaleIds }) => {
+const SIZE_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "XXXL", "3XL"];
+const sizeRank = (size) => {
+    const i = SIZE_ORDER.indexOf(size.toUpperCase());
+    return i < 0 ? SIZE_ORDER.length : i;
+};
+const bySize = (a, b) => sizeRank(a) - sizeRank(b) || a.localeCompare(b, undefined, { numeric: true });
+const sizesOf = (variant) => variant.options.filter((o) => isSizeOption(o.title)).map((o) => o.value);
+
+const applyFilters = (list, { category, collection, type, sizes, min, max, stock, presale, sort, q, local, presaleIds }) => {
     const query = q.trim().toLowerCase();
     const lo = min ? Number(min) : -Infinity;
     const hi = max ? Number(max) : Infinity;
@@ -28,11 +36,14 @@ const applyFilters = (list, { category, collection, min, max, stock, presale, so
         (p) =>
             (!category || p.categories.some((c) => c.handle === category)) &&
             (!collection || p.collection?.handle === collection) &&
+            (!type || p.type === type) &&
+            // Only sizes that can be ordered now; presale variants have no stock yet.
+            (!sizes.length || p.variants.some((v) => (v.inStock || presaleIds.has(p.id)) && sizesOf(v).some((s) => sizes.includes(s)))) &&
             p.price >= lo &&
             p.price <= hi &&
             (!stock || p.inStock) &&
             (!presale || presaleIds.has(p.id)) &&
-            (!local || !query || `${p.name} ${p.description} ${p.categories.map((c) => c.name).join(" ")}`.toLowerCase().includes(query))
+            (!local || !query || `${p.name} ${p.description} ${p.type} ${p.collection?.name || ""} ${p.categories.map((c) => c.name).join(" ")}`.toLowerCase().includes(query))
     );
     const by = {
         new: (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
@@ -56,6 +67,8 @@ const CatalogPage = () => {
         q,
         category: params.get("category") || "",
         collection: slug || params.get("collection") || "",
+        type: params.get("type") || "",
+        sizes: params.getAll("size"),
         min: params.get("min") || "",
         max: params.get("max") || "",
         stock: params.get("stock") === "1",
@@ -97,16 +110,35 @@ const CatalogPage = () => {
         return [...map.values()];
     }, [all]);
 
+    const types = useMemo(() => [...new Set(all.map((p) => p.type).filter(Boolean))].sort(), [all]);
+    const sizes = useMemo(() => [...new Set(all.flatMap((p) => p.variants.flatMap(sizesOf)))].sort(bySize), [all]);
+
     const update = (patch) => {
         const next = new URLSearchParams(params);
         Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
         setParams(next, { replace: true });
     };
 
+    const toggleSize = (size) => {
+        const next = new URLSearchParams(params);
+        next.delete("size");
+        const sizes = filters.sizes.includes(size) ? filters.sizes.filter((s) => s !== size) : [...filters.sizes, size];
+        sizes.forEach((s) => next.append("size", s));
+        setParams(next, { replace: true });
+    };
+
     const collectionName = collections.find((c) => c.handle === filters.collection)?.name;
     const title = slug ? collectionName || "" : q ? t("catalog.searchTitle") : t("catalog.title");
     const isLoading = catalog.isLoading || (Boolean(q.trim()) && search.isLoading);
-    const activeCount = [filters.min, filters.max, filters.stock, !slug && filters.collection].filter(Boolean).length;
+    const activeCount = [filters.min, filters.max, filters.stock].filter(Boolean).length;
+
+    const single = (key) => ({ isActive: (v) => filters[key] === v, toggle: (v) => update({ [key]: filters[key] === v ? "" : v }) });
+    const named = (list) => list.map((value) => ({ value, name: value }));
+    const filterGroups = [
+        { label: t("catalog.collections"), values: slug ? [] : collections.map((c) => ({ value: c.handle, name: c.name })), ...single("collection") },
+        { label: t("catalog.types"), values: named(types), ...single("type") },
+        { label: t("catalog.sizes"), values: named(sizes), isActive: (v) => filters.sizes.includes(v), toggle: toggleSize },
+    ];
 
     if (catalog.error) {
         return (
@@ -193,6 +225,26 @@ const CatalogPage = () => {
 
             <Container>
                 <Stack $gap={28}>
+                    <Filters>
+                        {filterGroups
+                            .filter((g) => g.values.length > 0)
+                            .map((g) => (
+                                <FilterGroup key={g.label} role="group" aria-label={g.label}>
+                                    <Small>{g.label}</Small>
+                                    <Chips>
+                                        {g.values.map((v) => {
+                                            const active = g.isActive(v.value);
+                                            return (
+                                                <Chip key={v.value} type="button" aria-pressed={active} $active={active} onClick={() => g.toggle(v.value)}>
+                                                    {active && <span />}
+                                                    {v.name}
+                                                </Chip>
+                                            );
+                                        })}
+                                    </Chips>
+                                </FilterGroup>
+                            ))}
+                    </Filters>
                     <Active>
                         <Small>{isLoading ? " " : t("catalog.count", { count: products.length })}</Small>
                         {filters.stock && (
@@ -203,11 +255,6 @@ const CatalogPage = () => {
                         {(filters.min || filters.max) && (
                             <button type="button" onClick={() => update({ min: "", max: "" })}>
                                 {filters.min || 0} - {filters.max || "∞"} <X size={12} />
-                            </button>
-                        )}
-                        {!slug && filters.collection && (
-                            <button type="button" onClick={() => update({ collection: "" })}>
-                                {collectionName || filters.collection} <X size={12} />
                             </button>
                         )}
                     </Active>
@@ -235,7 +282,7 @@ const CatalogPage = () => {
                     <FilterFoot>
                         <Button
                             $variant="outline"
-                            onClick={() => update({ min: "", max: "", stock: "", collection: slug ? "" : "", sort: "" })}
+                            onClick={() => update({ min: "", max: "", stock: "", collection: "", type: "", size: "", sort: "" })}
                         >
                             {t("catalog.reset")}
                         </Button>
@@ -255,20 +302,6 @@ const CatalogPage = () => {
                             </Select>
                         )}
                     </Field>
-                    {!slug && collections.length > 0 && (
-                        <Field label={t("catalog.collections")}>
-                            {(p) => (
-                                <Select {...p} value={filters.collection} onChange={(e) => update({ collection: e.target.value })}>
-                                    <option value="">{t("catalog.all")}</option>
-                                    {collections.map((c) => (
-                                        <option key={c.handle} value={c.handle}>
-                                            {c.name}
-                                        </option>
-                                    ))}
-                                </Select>
-                            )}
-                        </Field>
-                    )}
                     <div>
                         <FilterLabel>{t("catalog.price")}</FilterLabel>
                         <PriceRange>
