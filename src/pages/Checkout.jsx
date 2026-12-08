@@ -6,11 +6,12 @@ import { NovaPoshtaPicker } from "../components/NovaPoshtaPicker";
 import { trackItems } from "../lib/analytics";
 import { useAuth } from "../lib/auth";
 import { useCart } from "../lib/cart";
+import { formatPhone } from "../lib/format";
 import { sdk } from "../lib/medusa";
 import { Seo } from "../lib/seo";
 import { Button } from "../ui/Button";
 import { EmptyState, Notice, PreorderNotice, Price, Skeleton } from "../ui/feedback";
-import { Checkbox, Choice, Field, Grid2, Input } from "../ui/form";
+import { Checkbox, Choice, Field, Grid2, Input, PhoneInput } from "../ui/form";
 import { Container, Small, Stack } from "../ui/layout";
 import { Page } from "../ui/motion";
 import { OrderSummary } from "./checkout/OrderSummary";
@@ -41,11 +42,12 @@ const CheckoutPage = () => {
     // null until the visitor edits a field: until then it is prefilled from the cart (returning visit), then from the profile.
     const [editedContact, setContact] = useState(null);
     const address = cart?.shipping_address;
+    const savedPhone = address?.phone || customer?.phone || "";
     const contact = editedContact || {
         email: cart?.email || customer?.email || "",
         first_name: address?.first_name || customer?.first_name || "",
         last_name: address?.last_name || customer?.last_name || "",
-        phone: address?.phone || customer?.phone || "",
+        phone: formatPhone(savedPhone).replace(/ /g, "") || savedPhone,
     };
     const [saveContact, setSaveContact] = useState(false);
     const [shippingOptions, setShippingOptions] = useState(null);
@@ -275,7 +277,7 @@ const CheckoutPage = () => {
                                     </Field>
                                 </Grid2>
                                 <Field label={t("checkout.fields.phone")} hint={t("checkout.phoneHint")}>
-                                    {(p) => <Input {...p} type="tel" required autoComplete="tel" placeholder="+380" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />}
+                                    {(p) => <PhoneInput {...p} required autoComplete="tel" value={contact.phone} onChange={(phone) => setContact({ ...contact, phone })} />}
                                 </Field>
                                 <Checkbox label={t("checkout.saveContact")} checked={saveContact} onChange={(e) => setSaveContact(e.target.checked)} />
                                 <div>

@@ -10,7 +10,7 @@ import { sdk } from "../../lib/medusa";
 import { useAsync, useSubmit } from "../../lib/useAsync";
 import { Button } from "../../ui/Button";
 import { EmptyState, ErrorState, Notice, Price, Skeleton } from "../../ui/feedback";
-import { Checkbox, Field, Grid2, Input } from "../../ui/form";
+import { Checkbox, Field, Grid2, Input, PhoneInput } from "../../ui/form";
 import { Muted, Small, Stack, Title } from "../../ui/layout";
 
 import { OrderCard, Pill, ParcelBox, TrackLink, Pills, MoreButton, ProfileForm, Narrow, Note, Actions, SkeletonNarrow, WrapActions } from "./AccountTabs.styled";
@@ -143,7 +143,7 @@ const ProfileTab = () => {
                     <Field label={t("account.firstName")}>{(p) => <Input {...p} value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} />}</Field>
                     <Field label={t("account.lastName")}>{(p) => <Input {...p} value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} />}</Field>
                 </Grid2>
-                <Field label={t("account.phone")}>{(p) => <Input {...p} type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />}</Field>
+                <Field label={t("account.phone")}>{(p) => <PhoneInput {...p} autoComplete="tel" value={form.phone} onChange={(phone) => setForm({ ...form, phone })} />}</Field>
                 <div>
                     <Button type="submit" disabled={state.busy}>
                         {t("account.profile.save")}
