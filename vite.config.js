@@ -1,5 +1,21 @@
+import { fileURLToPath } from "node:url";
+
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
+
+const LAYERS = {
+    "@app": "App",
+    "@pages": "Pages",
+    "@widgets": "Widgets",
+    "@features": "Features",
+    "@entities": "Entities",
+    "@shared": "Shared",
+};
+
+// Same aliases as jsconfig.json, so the editor and the build resolve imports alike.
+const alias = Object.fromEntries(
+    Object.entries(LAYERS).map(([key, folder]) => [key, fileURLToPath(new URL(`./src/${folder}`, import.meta.url))])
+);
 
 // public/_headers allows fetch() to any https host because it can't know the backend URL;
 // this meta narrows it to the backend and analytics (a page enforces both policies).
@@ -24,6 +40,7 @@ export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), "VITE_");
     return {
         plugins: [react(), connectSrcPolicy(env.VITE_MEDUSA_BACKEND_URL || "http://127.0.0.1:9000")],
+        resolve: { alias },
         server: { host: "127.0.0.1", port: 5173, strictPort: true },
         preview: { host: "127.0.0.1", port: 5173 },
     };

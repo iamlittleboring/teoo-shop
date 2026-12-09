@@ -19,8 +19,8 @@ export default defineConfig([
         },
     },
     {
-        // Styled-component modules and providers export components plus hooks/constants.
-        files: ["src/ui/**", "src/theme/**", "src/lib/**", "src/i18n/**", "src/app/router.jsx"],
+        // Styled modules, providers and barrels export components plus hooks/constants.
+        files: ["src/Shared/**", "src/App/router.jsx", "src/App/theme.jsx"],
         rules: { "react-refresh/only-export-components": "off" },
     },
     {

@@ -37,8 +37,17 @@ ${image ? `<meta property="og:image" content="${e(image)}"><meta name="twitter:i
 </head><body><h1>${e(title)}</h1><p>${e(description)}</p><a href="${e(url)}">${e(url)}</a></body></html>`;
 };
 
+// These pages carry no scripts or styles, so the policy allows nothing but https images.
 const html = (body, status, cache) =>
-    new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache } });
+    new Response(body, {
+        status,
+        headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": cache,
+            "Content-Security-Policy": "default-src 'none'; img-src https:",
+            "X-Content-Type-Options": "nosniff",
+        },
+    });
 
 const fetchHandler = async (request, env) => {
     const url = new URL(request.url);

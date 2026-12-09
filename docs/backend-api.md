@@ -7,7 +7,7 @@ everything else is a standard Medusa Store/Auth API route.
 ## How it is wired
 
 All calls go through `@medusajs/js-sdk` (v2). The client is created once in
-`src/lib/medusa.js`:
+`src/Shared/lib/medusa.js`:
 
 ```js
 new Medusa({ baseUrl, publishableKey, auth: { type: "jwt", jwtTokenStorageMethod: "local" } })
@@ -21,7 +21,8 @@ new Medusa({ baseUrl, publishableKey, auth: { type: "jwt", jwtTokenStorageMethod
 | Auth | JWT | SDK keeps the token in `localStorage["medusa_auth_token"]` and sends `Authorization: Bearer …` |
 | Cart | `localStorage["teoo-shop-cart-id"]` | Cart id between visits |
 
-Call sites live in `src/lib`; pages never talk to the backend directly.
+Call sites live in the `api/` folder of the slice that needs them (for example `src/Entities/ProductCard/api`,
+`src/Pages/Checkout/api`, `src/Pages/Account/api`); cart and auth calls are in `src/Shared/lib`.
 
 ## Products
 

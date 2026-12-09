@@ -1,0 +1,14 @@
+{
+    "compilerOptions": {
+        "baseUrl": "./src",
+        "paths": {
+            "@app/*": ["App/*"],
+            "@pages/*": ["Pages/*"],
+            "@widgets/*": ["Widgets/*"],
+            "@features/*": ["Features/*"],
+            "@entities/*": ["Entities/*"],
+            "@shared/*": ["Shared/*"]
+        },
+        "jsx": "react-jsx"
+    }
+}

@@ -2,10 +2,10 @@
 
 React 19 + Vite storefront for the `teoo-shop-backend` (Medusa v2).
 
-- Styling: styled-components, light / dark / system themes (`src/theme`)
-- i18n: i18next, Ukrainian, English, Polish (`src/i18n`)
+- Styling: styled-components, light / dark / system themes (`src/Shared/config/styles.js`, `src/App/theme.jsx`)
+- i18n: i18next, Ukrainian, English, Polish (`src/Shared/config/i18n`)
 - Animation: Motion (`motion/react`), respects `prefers-reduced-motion`
-- Backend calls: `@medusajs/js-sdk` in `src/lib`, documented in `docs/backend-api.md`
+- Backend calls: `@medusajs/js-sdk` (`src/Shared/lib/medusa.js`), documented in `docs/backend-api.md`
 
 ## Run
 
@@ -20,13 +20,20 @@ Google OAuth, mono payments and email links redirect back to it.
 
 ## Structure
 
+Feature-Sliced Design. A layer imports only from the layers below it, and other slices only through
+their `index.js`. Aliases: `@app`, `@pages`, `@widgets`, `@features`, `@entities`, `@shared`.
+
 | Path | What |
 |---|---|
-| `src/app` | router, layout, account-link redirects |
-| `src/lib` | Medusa client, cart / auth providers, products, checkout, account API |
-| `src/components` | header, footer, drawers, product card, Nova Poshta picker |
-| `src/pages` | home, catalog / search / collection, product, checkout, confirmation, account, legal |
-| `src/ui` | styled primitives: buttons, form controls, feedback, motion helpers |
+| `src/App` | providers, router, layout, account-link redirects |
+| `src/Pages` | home, catalog / search / collection, product, checkout, confirmation, account, legal |
+| `src/Widgets` | header, footer, home hero, product grid, image viewer |
+| `src/Features` | cart drawer, consent banner, newsletter form, language and theme switches |
+| `src/Entities` | product card with the products API, Nova Poshta location picker |
+| `src/Shared` | Medusa client, cart / auth / theme providers, analytics, config, i18n, styled primitives, UI kit |
+
+A slice holds `index.js` (its public API), `ui/` (`index.jsx` and `styled.js`) and, when needed, `api/`, `lib/`,
+`config/` and `model/`.
 
 ## Home hero slider
 
@@ -42,7 +49,7 @@ Each slide points to a product, a collection or a category and is shown in the o
 Slides whose product, collection or category was deleted are skipped. With no slides configured the
 slider is automatic: live presales (soonest deadline first), then the newest products with a photo,
 up to 4. Up to 3 images float behind the copy; transparent PNG cut-outs look best.
-Code: `buildSlides` in `src/pages/home/slides.js`, `presaleOf` in `src/lib/preorders.js`.
+Code: `buildSlides` in `src/Pages/Home/lib/build-slides.js`, `presaleOf` in `src/Shared/lib/presale.js`.
 
 **Presales** are set per variant (Admin → product → variant → Передзамовлення): the ship date
 (`available_date`) and, optionally, the opening (`starts_at`). Before the opening the storefront
@@ -59,21 +66,21 @@ Rows are separated by `;` (or new lines), cells by `|`, the first row is the hea
 | `VITE_SITE_URL` | Public URL without a trailing slash. Used for canonical / Open Graph URLs and in `sitemap.xml` / `robots.txt`. |
 | `VITE_GA_MEASUREMENT_ID` | GA4 Measurement ID (`G-…`). Empty = Google Analytics is never loaded. |
 
-- **Consent** (`src/lib/analytics.js`, `src/components/ConsentBanner.jsx`): Google Consent Mode v2, everything
+- **Consent** (`src/Shared/lib/analytics`, `src/Features/ConsentBanner`): Google Consent Mode v2, everything
   `denied` by default. gtag.js loads only after "Accept"; the choice is kept in `localStorage` (`teoo-consent`)
   and can be changed from the footer ("Cookie settings").
 - **Page views** are sent manually on every route change by `<Seo>` (automatic `page_view` is off; this is an SPA).
 - **E-commerce events**: `view_item_list` (product grids), `view_item`, `add_to_cart` / `remove_from_cart`
-  (`src/lib/cart.jsx`), `begin_checkout`, `add_shipping_info`, `add_payment_info` (checkout), `purchase`
+  (`src/Shared/lib/cart-provider.jsx`), `begin_checkout`, `add_shipping_info`, `add_payment_info` (checkout), `purchase`
   (confirmation page, once per order). Prices and currency come from Medusa.
 - **UTM / source**: GA4 reads `utm_*` from the landing URL; they are also passed to gtag explicitly in case
   consent comes after the visitor has navigated away. With consent, the first visit's `utm_source`,
   `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `referrer`, `landing_page` and `first_visit_at` are kept in
   `localStorage` (`teoo-attribution`) and written into cart `metadata` at the contact step; Medusa copies it to the order.
-- **SEO** (`src/lib/seo.jsx`): each page renders `<Seo>` with `<title>`, description, canonical, Open Graph / Twitter
+- **SEO** (`src/Shared/ui/Seo`): each page renders `<Seo>` with `<title>`, description, canonical, Open Graph / Twitter
   tags (React 19 hoists them into `<head>`); the product page adds `Product` JSON-LD. Checkout, account, search and
   confirmation are `noindex`. Each language has its own URL (Ukrainian without a prefix, `/en`, `/pl`;
-  see `src/i18n/index.js`), so pages carry `hreflang` links and the sitemap lists every language.
+  see `src/Shared/config/i18n/index.js`), so pages carry `hreflang` links and the sitemap lists every language.
 - **Sitemap**: `npm run build` first runs `npm run sitemap` (`scripts/sitemap.mjs`), which writes `public/sitemap.xml`
   (static pages, collections, products from the Store API) and `public/robots.txt`. If the backend is unreachable,
   the sitemap has the static pages only.
