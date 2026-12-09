@@ -34,7 +34,7 @@ const lookOf = (config, index) => {
 
 // A presale that has not ended yet (announced or open); null otherwise.
 const livePresale = (product, preorders, now) => {
-    const presale = presaleOf(product, preorders.get(product.id), now);
+    const presale = presaleOf(preorders.get(product.id), now);
     return presale && presale.endsAt > now ? presale : null;
 };
 

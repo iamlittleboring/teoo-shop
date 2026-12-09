@@ -104,7 +104,7 @@ export default {
         continue: "Далі",
         back: "Назад",
         edit: "Змінити",
-        carriers: { novaPoshta: "Нова Пошта", standard: "Інша доставка" },
+        carriers: { novaPoshta: "Нова Пошта" },
         free: "Безкоштовно",
         np: {
             city: "Місто",
@@ -129,15 +129,13 @@ export default {
         courierNote: "Коментар для кур'єра",
         courierNotePlaceholder: "Під'їзд, поверх, домофон",
         providers: {
-            system: "Тестова оплата",
             mono: "Картка, Apple Pay, Google Pay (mono)",
             cod: "Оплата при отриманні",
         },
         providerHints: {
             mono: "Після підтвердження відкриється сторінка оплати monobank.",
-            cod: "Нова Пошта бере комісію за накладений платіж: 1% від суми + 10 грн.",
+            cod: "Нова Пошта бере комісію за накладений платіж за своїм тарифом.",
         },
-        codFee: "Комісія за накладений платіж",
         summary: "Ваше замовлення",
         subtotal: "Товари",
         shipping: "Доставка",

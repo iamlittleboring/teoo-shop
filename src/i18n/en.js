@@ -99,7 +99,7 @@ export default {
         continue: "Continue",
         back: "Back",
         edit: "Edit",
-        carriers: { novaPoshta: "Nova Poshta", standard: "Other delivery" },
+        carriers: { novaPoshta: "Nova Poshta" },
         free: "Free",
         np: {
             city: "City",
@@ -124,15 +124,13 @@ export default {
         courierNote: "Note for the courier",
         courierNotePlaceholder: "Entrance, floor, intercom",
         providers: {
-            system: "Test payment",
             mono: "Card, Apple Pay, Google Pay (mono)",
             cod: "Pay on delivery",
         },
         providerHints: {
             mono: "After you confirm, the monobank payment page opens.",
-            cod: "Nova Poshta charges a cash-on-delivery fee: 1% of the amount + 10 UAH.",
+            cod: "Nova Poshta charges its own cash-on-delivery fee.",
         },
-        codFee: "Cash-on-delivery fee",
         summary: "Your order",
         subtotal: "Items",
         shipping: "Delivery",

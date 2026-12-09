@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -21,14 +21,8 @@ import { Layout, Recap, Shell, CheckoutTitle, SpacedNotice, StepActions, StepAct
 
 const MONO_PROVIDER = "pp_plata-by-mono_default";
 const COD_PROVIDER = "pp_cash-on-delivery_default";
-const PROVIDER_KEYS = { pp_system_default: "system", [MONO_PROVIDER]: "mono", [COD_PROVIDER]: "cod" };
+const PROVIDER_KEYS = { [MONO_PROVIDER]: "mono", [COD_PROVIDER]: "cod" };
 const NP_LOCATION_TYPES = { "np-warehouse": "warehouse", "np-postomat": "postomat", "np-courier": "courier" };
-const CARRIER_ORDER = ["novaPoshta", "standard"];
-
-const carrierOf = (option) => {
-    const code = option?.type?.code || "";
-    return code.startsWith("np-") ? "novaPoshta" : "standard";
-};
 
 const CheckoutPage = () => {
     const { t } = useTranslation();
@@ -74,8 +68,8 @@ const CheckoutPage = () => {
             .listCartOptions({ cart_id: cart.id })
             .then(({ shipping_options: all = [] }) => {
                 if (cancelled) return;
-                // Ukrposhta is no longer offered; this also covers the time until its option is deleted in the admin.
-                const options = all.filter((o) => !o.type?.code?.startsWith("ukrposhta-"));
+                // Only Nova Poshta is offered; any other option left in the admin is ignored.
+                const options = all.filter((o) => o.type?.code?.startsWith("np-"));
                 setShippingOptions(options);
                 const fav = favorite ? options.find((o) => o.type?.code === "np-warehouse")?.id : null;
                 const saved = cart.shipping_methods?.[0]?.shipping_option_id;
@@ -120,15 +114,6 @@ const CheckoutPage = () => {
     const code = option?.type?.code;
     const npType = NP_LOCATION_TYPES[code];
     const shippingReady = Boolean(optionId) && (!npType || Boolean(npData));
-
-    const grouped = useMemo(() => {
-        const g = {};
-        (shippingOptions || []).forEach((o) => {
-            const c = carrierOf(o);
-            (g[c] = g[c] || []).push(o);
-        });
-        return CARRIER_ORDER.filter((c) => g[c]).map((c) => [c, g[c]]);
-    }, [shippingOptions]);
 
     const submitContact = async (e) => {
         e.preventDefault();
@@ -351,10 +336,9 @@ const CheckoutPage = () => {
                                 ) : shippingOptions.length === 0 ? (
                                     <Notice tone="error">{t("checkout.errors.noShipping")}</Notice>
                                 ) : (
-                                    grouped.map(([carrier, list]) => (
-                                        <Stack key={carrier} $gap={10} role="radiogroup" aria-label={t(`checkout.carriers.${carrier}`)}>
-                                            <Small>{t(`checkout.carriers.${carrier}`)}</Small>
-                                            {list.map((o) => {
+                                    <Stack $gap={10} role="radiogroup" aria-label={t("checkout.carriers.novaPoshta")}>
+                                            <Small>{t("checkout.carriers.novaPoshta")}</Small>
+                                            {shippingOptions.map((o) => {
                                                 const checked = o.id === optionId;
                                                 const type = NP_LOCATION_TYPES[o.type?.code];
                                                 const amount = o.calculated_price?.calculated_amount ?? o.amount;
@@ -385,8 +369,7 @@ const CheckoutPage = () => {
                                                     </Choice>
                                                 );
                                             })}
-                                        </Stack>
-                                    ))
+                                    </Stack>
                                 )}
                                 <StepActions>
                                     <Button type="submit" disabled={busy || !shippingReady}>

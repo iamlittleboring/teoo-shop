@@ -44,10 +44,9 @@ slider is automatic: live presales (soonest deadline first), then the newest pro
 up to 4. Up to 3 images float behind the copy; transparent PNG cut-outs look best.
 Code: `buildSlides` in `src/pages/home/slides.js`, `presaleOf` in `src/lib/preorders.js`.
 
-**Presales** are set per variant (Admin → product → variant → Pre-order): the ship date
+**Presales** are set per variant (Admin → product → variant → Передзамовлення): the ship date
 (`available_date`) and, optionally, the opening (`starts_at`). Before the opening the storefront
 shows the countdown and the backend refuses to add the variant to a cart.
-Legacy product metadata `presale_starts_at` still drives the countdown, but only `starts_at` is enforced.
 
 **Size chart**: metadata `size_chart` on the product, or on its category for all its products.
 Rows are separated by `;` (or new lines), cells by `|`, the first row is the header, e.g.
@@ -73,9 +72,10 @@ Rows are separated by `;` (or new lines), cells by `|`, the first row is the hea
   `localStorage` (`teoo-attribution`) and written into cart `metadata` at the contact step; Medusa copies it to the order.
 - **SEO** (`src/lib/seo.jsx`): each page renders `<Seo>` with `<title>`, description, canonical, Open Graph / Twitter
   tags (React 19 hoists them into `<head>`); the product page adds `Product` JSON-LD. Checkout, account, search and
-  confirmation are `noindex`. The language is not part of the URL, so there is no `hreflang`.
+  confirmation are `noindex`. Each language has its own URL (Ukrainian without a prefix, `/en`, `/pl`;
+  see `src/i18n/index.js`), so pages carry `hreflang` links and the sitemap lists every language.
 - **Sitemap**: `npm run build` first runs `npm run sitemap` (`scripts/sitemap.mjs`), which writes `public/sitemap.xml`
   (static pages, collections, products from the Store API) and `public/robots.txt`. If the backend is unreachable,
   the sitemap has the static pages only.
-- Limitation: link previews in messengers / social networks come from crawlers that don't run JS, so they always see
-  the site-wide defaults in `index.html`, not the product's title and photo. Per-page previews need prerendering or SSR.
+- **Link previews**: crawlers of messengers and social networks don't run JS, so `worker/index.js` answers them on
+  product URLs with that product's title, description and photo; other pages get the defaults from `index.html`.

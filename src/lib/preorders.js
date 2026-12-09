@@ -58,7 +58,7 @@ const useProductPreorders = (products) =>
     }, [products]);
 
 // Presale phase: announced with a countdown before starts_at, orderable until available_date (stock arrives).
-const presaleOf = (product, preorder, now = Date.now()) => {
+const presaleOf = (preorder, now = Date.now()) => {
     if (!preorder) return null;
     const start = Date.parse(preorder.starts_at);
     const end = Date.parse(preorder.available_date);

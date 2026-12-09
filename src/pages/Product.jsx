@@ -85,8 +85,8 @@ const ProductPage = () => {
     const preorder = variant ? preorderState.preorders[variant.id] : null;
     const allChosen = product ? product.options.every((o) => selected[o.title]) : false;
     // Announced presales are visible before they open but cannot be ordered yet.
-    // The backend rejects it too when the opening date is set on the preorder (starts_at), not for legacy metadata.
-    const presale = product && preorder ? presaleOf(product, preorder) : null;
+    // The backend rejects it too (starts_at on the preorder).
+    const presale = presaleOf(preorder);
     const upcoming = presale?.phase === "upcoming";
     const canBuy = Boolean(variant) && allChosen && variant.inStock && !upcoming && !preorderState.isLoading && !preorderState.error;
 

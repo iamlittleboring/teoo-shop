@@ -16,29 +16,23 @@ import { Muted, Small, Stack, Title } from "../../ui/layout";
 import { OrderCard, Pill, ParcelBox, TrackLink, Pills, MoreButton, ProfileForm, Narrow, Note, Actions, SkeletonNarrow, WrapActions } from "./AccountTabs.styled";
 
 const PAGE = 5;
-const ORDER_FIELDS = "id,display_id,fulfillment_status,payment_status,total,currency_code,created_at,items.id,items.title,items.product_title,items.thumbnail,items.variant_title,items.quantity,shipping_methods.data,fulfillments.labels.tracking_number,fulfillments.labels.tracking_url";
+const ORDER_FIELDS = "id,display_id,fulfillment_status,payment_status,total,currency_code,created_at,items.id,items.title,items.product_title,items.thumbnail,items.variant_title,items.quantity,fulfillments.labels.tracking_number,fulfillments.labels.tracking_url";
 
-// Tracking numbers entered in admin when the order is marked as shipped, linked to the carrier picked at checkout.
-const trackingOf = (order) => {
-    const ukrposhta = order.shipping_methods?.some((m) => m.data?.ukrposhtaWarehouseNumber);
-    return (order.fulfillments || [])
+// Tracking numbers entered in admin when the order is marked as shipped, linked to Nova Poshta tracking.
+const trackingOf = (order) =>
+    (order.fulfillments || [])
         .flatMap((f) => f.labels || [])
         .filter((l) => l.tracking_number)
         .map((l) => ({
             number: l.tracking_number,
             // Admin saves "#" when the URL field is left empty, so only a real link overrides the carrier's page.
-            url:
-                (/^https?:\/\//.test(l.tracking_url || "") && l.tracking_url) ||
-                (ukrposhta
-                    ? `https://track.ukrposhta.ua/tracking_UA.html?barcode=${encodeURIComponent(l.tracking_number)}`
-                    : `https://novaposhta.ua/tracking/${encodeURIComponent(l.tracking_number)}`),
+            url: (/^https?:\/\//.test(l.tracking_url || "") && l.tracking_url) || `https://novaposhta.ua/tracking/${encodeURIComponent(l.tracking_number)}`,
         }));
-};
 
 // Nova Poshta sends "dd.mm.yyyy HH:MM:SS" or "dd-mm-yyyy HH:MM:SS" → "dd.mm.yyyy".
 const npDate = (value) => String(value || "").split(" ")[0].replaceAll("-", ".");
 
-// Live status from Nova Poshta under the order; the carrier link stays as a fallback (and is all Ukrposhta gets).
+// Live status from Nova Poshta under the order; the carrier link stays as a fallback.
 const Tracking = ({ order }) => {
     const { t } = useTranslation();
     const parcels = trackingOf(order);

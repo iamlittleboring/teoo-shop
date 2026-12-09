@@ -10,8 +10,8 @@ import { Stack } from "../../ui/layout";
 
 import { Summary, Line, PromoForm, PromoTag, SummaryTitle, PromoButton, PromoError, PromoCodes, TotalLine } from "./OrderSummary.styled";
 
-// Cart lines, promo codes and totals. With `cashOnDelivery` the carrier's fee
-// (NovaPay tariff: 1% + 10 UAH) is shown on top: the carrier collects it, not the site.
+// Cart lines, promo codes and totals. With `cashOnDelivery` the total is what is paid on delivery;
+// Nova Poshta's own fee for collecting it is not known here.
 const OrderSummary = ({ cashOnDelivery }) => {
     const { t } = useTranslation();
     const { cart, subtotal, currency, applyPromotion, removePromotion, isUpdating } = useCart();
@@ -37,7 +37,6 @@ const OrderSummary = ({ cashOnDelivery }) => {
     const shippingTotal = cart?.shipping_total ?? 0;
     const discount = cart?.discount_total ?? 0;
     const total = cart?.total ?? 0;
-    const fee = cashOnDelivery ? Math.round(total * 0.01 + 10) : 0;
     const itemsSubtotal = discount ? cart.original_item_total : subtotal;
     const codes = (cart?.promotions || []).filter((p) => p.code);
 
@@ -78,15 +77,9 @@ const OrderSummary = ({ cashOnDelivery }) => {
                     <span>{t("checkout.shipping")}</span>
                     {!method ? <span>{t("checkout.shippingLater")}</span> : shippingTotal ? <Price amount={shippingTotal} currency={currency} /> : <span>{t("checkout.free")}</span>}
                 </Line>
-                {fee > 0 && (
-                    <Line>
-                        <span>{t("checkout.codFee")}</span>
-                        <Price amount={fee} currency={currency} />
-                    </Line>
-                )}
                 <TotalLine $big>
-                    <span>{fee > 0 ? t("checkout.totalOnDelivery") : t("checkout.total")}</span>
-                    <Price amount={total + fee} currency={currency} />
+                    <span>{cashOnDelivery ? t("checkout.totalOnDelivery") : t("checkout.total")}</span>
+                    <Price amount={total} currency={currency} />
                 </TotalLine>
             </Stack>
         </Summary>

@@ -99,7 +99,7 @@ export default {
         continue: "Dalej",
         back: "Wstecz",
         edit: "Zmień",
-        carriers: { novaPoshta: "Nova Poshta", standard: "Inna dostawa" },
+        carriers: { novaPoshta: "Nova Poshta" },
         free: "Za darmo",
         np: {
             city: "Miasto",
@@ -124,15 +124,13 @@ export default {
         courierNote: "Uwagi dla kuriera",
         courierNotePlaceholder: "Klatka, piętro, domofon",
         providers: {
-            system: "Płatność testowa",
             mono: "Karta, Apple Pay, Google Pay (mono)",
             cod: "Płatność przy odbiorze",
         },
         providerHints: {
             mono: "Po potwierdzeniu otworzy się strona płatności monobank.",
-            cod: "Nova Poshta pobiera opłatę za pobranie: 1% kwoty + 10 UAH.",
+            cod: "Nova Poshta pobiera własną opłatę za pobranie.",
         },
-        codFee: "Opłata za pobranie",
         summary: "Twoje zamówienie",
         subtotal: "Produkty",
         shipping: "Dostawa",

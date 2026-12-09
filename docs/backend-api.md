@@ -59,10 +59,10 @@ What the frontend expects from the backend:
 
 - **Account carts:** a registered customer's cart answers 401 without their session and 403 to another customer.
 - **Payment sessions:** 409 while the cart's mono invoice is paid or being processed.
-- **Payment providers:** `pp_system_default`, `pp_stripe_stripe`, `pp_plata-by-mono_default`, `pp_cash-on-delivery_default`.
+- **Payment providers:** `pp_plata-by-mono_default`, `pp_cash-on-delivery_default`.
 - **mono payments:** the app reads `payment_sessions[0].data.pageUrl` and redirects there.
-- **Shipping options** are recognised by `type.code`: `np-warehouse`, `np-postomat`, `np-courier` (Nova Poshta), and codes starting with `ukrposhta-` (Ukrposhta).
-- **Cash-on-delivery fee** is an estimate shown by the frontend (`src/pages/checkout/OrderSummary.jsx`).
+- **Shipping options** are recognised by `type.code`: `np-warehouse`, `np-postomat`, `np-courier` (Nova Poshta). Checkout shows only these.
+- **Cash on delivery:** the frontend shows the order total as due on delivery; Nova Poshta's own fee is not shown.
 - **Order confirmation page** does not call the backend: it receives `order` through router `state` right after checkout.
 
 ## Nova Poshta [custom]
@@ -103,8 +103,9 @@ What the frontend expects from the backend:
 
 ## Notes for a rewrite
 
-- The backend has **10 custom routes**: `meilisearch/products`, `complete-preorder`,
+- The backend has **custom routes** the storefront needs: `meilisearch/products`, `complete-preorder`,
   `nova-poshta/*` (×3), `oauth-link`, `verify-email`, `DELETE customers/me`,
-  `email-preferences` (GET and POST). A new frontend on stock Medusa will not work without them.
+  `email-preferences` (GET and POST), `customers/me/orders/:id/tracking`, `hero-slides`, `newsletter`.
+  A new frontend on stock Medusa will not work without them.
 - The catalog is loaded in full and filtered in the browser. Fine for a small catalog;
   for a rewrite, move filtering and sorting to the backend or Meilisearch.
