@@ -5,11 +5,18 @@ import { MEDUSA_BACKEND_URL, MEDUSA_PUBLISHABLE_KEY } from "@shared/config/medus
 const sdk = new Medusa({
     baseUrl: MEDUSA_BACKEND_URL,
     publishableKey: MEDUSA_PUBLISHABLE_KEY,
+    // An httpOnly session cookie on the API domain: scripts on the page can't read it, unlike a token in localStorage.
     auth: {
-        type: "jwt",
-        jwtTokenStorageMethod: "local",
+        type: "session",
     },
 });
+
+// The token from before the switch to sessions is no longer used.
+try {
+    localStorage.removeItem("medusa_auth_token");
+} catch {
+    // storage blocked: nothing to clean up
+}
 
 let regionIdPromise;
 

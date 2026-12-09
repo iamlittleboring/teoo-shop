@@ -42,10 +42,12 @@ const AuthProvider = ({ children }) => {
 
     const register = useCallback(
         async ({ email, password, first_name, last_name, reminders, turnstile_token }) => {
-            await sdk.auth.register("customer", "emailpass", { email, password, turnstile_token });
-            await sdk.store.customer.create({ email, first_name, last_name });
-            // A refresh puts the new customer into the token; a second login would need a second captcha.
-            await sdk.auth.refresh();
+            const token = await sdk.auth.register("customer", "emailpass", { email, password, turnstile_token });
+            // Not signed in yet: until the customer exists the token has no actor, so it goes in the header.
+            const authHeaders = { Authorization: `Bearer ${token}` };
+            await sdk.store.customer.create({ email, first_name, last_name }, {}, authHeaders);
+            // The refreshed token carries the new customer and opens the session; a second login would need a second captcha.
+            await sdk.auth.refresh(authHeaders);
 
             // The account already exists here, so a failed opt-in must not look like a failed sign-up.
             if (reminders) {
